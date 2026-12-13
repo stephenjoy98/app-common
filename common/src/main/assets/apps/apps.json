@@ -40,6 +40,16 @@
       "icon": "icons/toolkit.png",
       "repo": "stephenjoy98/toolkit",
       "apk": "^toolkit-[0-9.]+\\.apk$"
+    },
+    {
+      "id": "waypoint",
+      "name": "Waypoint",
+      "package": "io.github.stephenjoy98.waypoint",
+      "summary": "Track what you've found in your games",
+      "description": "Game maps you can zoom and pan with every collectible and place as a pin: GTA VI's Leonida with GTAVIMap's collectibles, and GTA V and GTA IV with gtadb.org's landmarks. Tick things off as you find them, see each collection's progress, and back up to your Google account.",
+      "icon": "icons/waypoint.png",
+      "repo": "stephenjoy98/waypoint",
+      "apk": "^waypoint-[0-9.]+\\.apk$"
     }
   ]
 }

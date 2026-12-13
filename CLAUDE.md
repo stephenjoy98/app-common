@@ -1,7 +1,7 @@
 # CLAUDE.md — app-common
 
 Working notes for Claude. Shared library for every Android app by @stephenjoy98 (Toolkit, Mycopi, heat-map,
-Cookbook Recipes), created 2026-12-13 at the user's request ("create app-common and move everything there") so one
+Cookbook Recipes, Waypoint), created 2026-12-13 at the user's request ("create app-common and move everything there") so one
 change reaches every app. README.md explains the contents and how apps include it.
 
 - Repo `stephenjoy98/app-common`, **public** (apps' CI checks it out as a submodule without a token), work on `main`.
