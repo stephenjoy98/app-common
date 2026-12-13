@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into every app that uses app-common. Everything here is for the apps list on the About page. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reads apps.json and icons from GitHub, downloads release APKs. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installs another app from the list (Android asks the person to confirm). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Android 11+ hides other apps unless asked: this lets the list see which launcher apps are installed. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application>
+        <receiver
+            android:name="io.github.stephenjoy98.common.apps.CatalogInstallReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

@@ -1,0 +1,21 @@
+# CLAUDE.md — app-common
+
+Working notes for Claude. Shared library for every Android app by @stephenjoy98 (Toolkit, Mycopi, heat-map,
+Cookbook Recipes), created 2026-12-13 at the user's request ("create app-common and move everything there") so one
+change reaches every app. README.md explains the contents and how apps include it.
+
+- Repo `stephenjoy98/app-common`, **public** (apps' CI checks it out as a submodule without a token), work on `main`.
+  Commit trailers from the session's system reminder; no model names in commits or code. GPL-3.0-or-later.
+- Toolchain = the apps': AGP 8.13.0, Kotlin 2.2.21, compileSdk 36, minSdk 26, Compose BOM 2025.09.01. Module `common`,
+  namespace `io.github.stephenjoy98.common`.
+- Apps include `:common` from `app-common/common` (submodule) and set `android.nonTransitiveRClass=false` so app code
+  keeps writing `R.drawable.ic_*`. Library code uses `io.github.stephenjoy98.common.R`.
+- Rules that live here now (also in each app's CLAUDE.md): neutral theme + "Colours from wallpaper" + "Material
+  expressive" (`theme/AppTheme.kt`); Gmail-style settings tiles (`settings/SettingsGroup.kt`); About parts
+  (`about/AboutParts.kt`: link rows, What it does, credits, MadeWith with JoyPixels 🇨🇦 and ClaudeMark); apps list
+  (`apps/`, source https://github.com/stephenjoy98/apps); icons = Material **Round** only (`tools/make_icons.py`).
+- Keep the API stable (defaults for new parameters). After a change: build here, push, then update the submodule in
+  each app, build it, bump its version + CHANGELOG if visible. UI changes need an approved mockup first.
+- heat-map passes its own orange `lightScheme` to `AppTheme` (its light theme was orange before app-common); every
+  other app uses the neutral schemes.
+- Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).

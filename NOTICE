@@ -1,0 +1,12 @@
+app-common: shared code for the Android apps by @stephenjoy98
+Copyright (C) 2026 @stephenjoy98
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. See LICENSE.
+
+Bundled third-party material:
+- Material icons (common/src/main/res/drawable/ic_*.xml, the "Round" set from the npm package
+  @material-design-icons/svg) by Google, Apache License 2.0.
+- Canadian flag (common/src/main/res/drawable-nodpi/joy_flag_ca.png) from JoyPixels (npm emoji-assets),
+  JoyPixels Free License, used with attribution.
