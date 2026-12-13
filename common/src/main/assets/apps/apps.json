@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "location-ticker",
+      "name": "Location Ticker",
+      "package": "io.github.stephenjoy98.heatmap",
+      "summary": "A heatmap of everywhere you've been",
+      "description": "Records where you go and turns it into a heatmap of your life on OpenStreetMap: the streets you walk, ride and drive most glow brightest. Trips, a Timeline, travel modes, a profile with stats, Insights, backups and friends.",
+      "icon": "icons/location-ticker.png",
+      "repo": "stephenjoy98/heat-map",
+      "apk": "^location-ticker-[0-9.]+\\.apk$"
+    },
+    {
+      "id": "mycopi",
+      "name": "Mycopi",
+      "package": "io.github.stephenjoy98.mycopi",
+      "summary": "Pictures for contacts without one",
+      "description": "Gives contacts without a picture one of their own, made from their name, the way Micopi did: Micopi 4's and Micopi 6's styles, letters or initials, Find online, and backups so you can put old photos back.",
+      "icon": "icons/mycopi.png",
+      "repo": "stephenjoy98/mycopi",
+      "apk": "^mycopi-[0-9.]+\\.apk$"
+    },
+    {
+      "id": "cookbook-recipes",
+      "name": "Cookbook Recipes",
+      "package": "io.github.stephenjoy98.recipes",
+      "summary": "Your recipes, saved from anywhere",
+      "description": "Keeps your recipes with their pictures, author, date and source: share a link, screenshots, photos or a PDF to it and it reads the recipe for you, keeping the original. Scale the servings, tick off ingredients and steps, search and tag, and back up to your Google account.",
+      "icon": "icons/cookbook-recipes.png",
+      "repo": "stephenjoy98/recipes",
+      "apk": "^cookbook-recipes-[0-9.]+\\.apk$"
+    },
+    {
+      "id": "toolkit",
+      "name": "Toolkit",
+      "package": "io.github.stephenjoy98.toolkit",
+      "summary": "Small, private tools for your phone",
+      "description": "A growing set of small, private tools. It starts with a link cleaner that takes the trackers out of links before you share them: on its own when you copy a link, from the share menu or a quick settings tile, with a recap of what it removed.",
+      "icon": "icons/toolkit.png",
+      "repo": "stephenjoy98/toolkit",
+      "apk": "^toolkit-[0-9.]+\\.apk$"
+    }
+  ]
+}

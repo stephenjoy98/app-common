@@ -11,7 +11,8 @@ update, so the apps keep one look.
 | `theme` | `AppTheme(dark, dynamicColor, expressive)`: the neutral dark and light schemes, white cards on grey in light themes, Monet "Colours from wallpaper" (Android 12+), "Material expressive" shapes, type and springs. `LocalExpressive`, `spatialSpring()`, `dynamicColorSupported`. | Each app's own `XTheme` reads its prefs and calls `AppTheme`. |
 | `settings` | `SettingsGroup(title) { tile(highlight) { SettingRow(…, new = true) } }`: Gmail-style tiles (own tile per row, 2 dp gaps, 24/16 dp outer corners, 4 dp inner). `TiledCard` + `TileGap()` for block-built pages. `NewBadge`, `LocalTileHighlighted`. | Every Settings page. |
 | `about` | `AboutCard`, `LinkRow`, `FeaturesCard`, `FeatureRow`, `CreditsCard`/`Credit`, `MadeWith`, `ClaudeMark`, `GITHUB_USER`. | Each app's About page arranges them with its own text. |
-| `apps` | `AppCatalog` (reads [stephenjoy98/apps](https://github.com/stephenjoy98/apps) `apps.json` + icons, installs with PackageInstaller), `AppsSection`, `CatalogInstallReceiver`. | "My apps" / "More apps" on About. |
+| `apps` | `AppCatalog` (the list of apps below: bundled copy, then the newest from GitHub; installs with PackageInstaller), `AppsSection`, `CatalogInstallReceiver`. | "My apps" / "More apps" on About. |
+| `assets/apps` | **The list of apps** itself: `apps.json` + `icons/<id>.png`. | Bundled in every APK and read live from GitHub. |
 | `ui` | `SwipeSnackbarHost`: snackbars you can swipe away. | Wherever an app shows snackbars. |
 | `res/drawable` | Every Material icon the apps use, all from the **Round** set (filled, rounded corners), as `ic_<name>.xml`. | `R.drawable.ic_<name>` from app code. |
 
@@ -39,6 +40,36 @@ so the app's `R.drawable.ic_*` includes the library's icons. CI: `actions/checko
 (this repo is public, so no token is needed). Dependabot's `gitsubmodule` ecosystem opens a PR when this repo moves.
 
 Clone an app with `git clone --recurse-submodules`, or run `git submodule update --init` after cloning.
+
+## The apps list
+
+Every app shows the owner's apps at the bottom of its About page: installed ones under **My apps** (tap to open), the
+others under **More apps** (tap for what it does, its GitHub releases, and Install).
+
+| App | What it does | Releases |
+| --- | --- | --- |
+| <img src="common/src/main/assets/apps/icons/location-ticker.png" width="48"> Location Ticker | A heatmap of everywhere you've been | [heat-map](https://github.com/stephenjoy98/heat-map/releases) |
+| <img src="common/src/main/assets/apps/icons/mycopi.png" width="48"> Mycopi | Pictures for contacts without one | [mycopi](https://github.com/stephenjoy98/mycopi/releases) |
+| <img src="common/src/main/assets/apps/icons/cookbook-recipes.png" width="48"> Cookbook Recipes | Your recipes, saved from anywhere | [recipes](https://github.com/stephenjoy98/recipes/releases) |
+| <img src="common/src/main/assets/apps/icons/toolkit.png" width="48"> Toolkit | Small, private tools for your phone | [toolkit](https://github.com/stephenjoy98/toolkit/releases) |
+
+The list is `common/src/main/assets/apps/apps.json`. Each app ships the copy it was built with, so the list shows
+offline from the first open, and fetches the newest from
+`https://raw.githubusercontent.com/stephenjoy98/app-common/main/common/src/main/assets/apps/apps.json` when About
+opens, so an app added here appears in builds that are already installed.
+
+**Adding an app:** add an entry to `apps.json`, a 256×256 PNG to `icons/` (full-bleed square, the app's adaptive icon
+cropped to its 66 dp safe zone; the apps round the corners) and a row to the table above, then push `main`. Fields:
+
+- `id`: short unique name; `name`; `package`: the Android application id (used to tell whether it's installed).
+- `summary`: one line; `description`: a short paragraph for the details sheet.
+- `icon`: path relative to `apps.json`.
+- `repo`: `owner/name` on GitHub; Install takes the newest stable release (`releases/latest`) and downloads the asset
+  whose name matches the regular expression `apk`.
+
+Keep `"version": 1` unless the format changes in a way older apps can't read; apps ignore fields they don't know.
+Versions released before 2026-12-13's move read the old list in `stephenjoy98/apps`, which is frozen with the four
+apps above.
 
 ## Changing it
 

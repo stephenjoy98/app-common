@@ -13,7 +13,9 @@ change reaches every app. README.md explains the contents and how apps include i
 - Rules that live here now (also in each app's CLAUDE.md): neutral theme + "Colours from wallpaper" + "Material
   expressive" (`theme/AppTheme.kt`); Gmail-style settings tiles (`settings/SettingsGroup.kt`); About parts
   (`about/AboutParts.kt`: link rows, What it does, credits, MadeWith with JoyPixels 🇨🇦 and ClaudeMark); apps list
-  (`apps/`, source https://github.com/stephenjoy98/apps); icons = Material **Round** only (`tools/make_icons.py`).
+  (`apps/`; **the list itself is `common/src/main/assets/apps/apps.json` + `icons/`**, moved here from
+  stephenjoy98/apps on 2026-12-13 so there's one shared repo: bundled in every APK and read live from GitHub; add a
+  new app there with a 256 px icon and a README table row; the old repo is frozen for builds released before the move); icons = Material **Round** only (`tools/make_icons.py`).
 - Keep the API stable (defaults for new parameters). After a change: build here, push, then update the submodule in
   each app, build it, bump its version + CHANGELOG if visible. UI changes need an approved mockup first.
 - heat-map passes its own orange `lightScheme` to `AppTheme` (its light theme was orange before app-common); every

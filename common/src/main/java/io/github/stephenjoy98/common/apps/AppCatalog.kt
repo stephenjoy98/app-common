@@ -1,6 +1,7 @@
 /*
  * Shared by every app built by @stephenjoy98 through app-common (the receiver is declared in its manifest).
- * The list lives in https://github.com/stephenjoy98/apps (apps.json + icons/).
+ * The list lives in this library: common/src/main/assets/apps (apps.json + icons/). It ships inside every app (so
+ * the list shows offline from the first open) and is read fresh from GitHub, so a new app appears in older builds.
  */
 package io.github.stephenjoy98.common.apps
 
@@ -34,17 +35,21 @@ data class CatalogApp(
     val iconUrl: String,
     val repo: String,
     val apkPattern: Regex,
+    /** The icon's path inside the bundled assets (e.g. "apps/icons/toolkit.png"), used when the download fails. */
+    val iconAsset: String? = null,
 ) {
     val releasesUrl get() = "https://github.com/$repo/releases"
 }
 
 /**
- * The apps in stephenjoy98/apps: fetched when About opens, kept in a file so the list (and icons) show offline,
- * and installed with Android's package installer.
+ * The apps in app-common's apps.json: the copy bundled in the APK, then the newest from GitHub (fetched when About
+ * opens and kept in a file), installed with Android's package installer.
  */
 object AppCatalog {
     private const val TAG = "AppCatalog"
-    private const val RAW = "https://raw.githubusercontent.com/stephenjoy98/apps/main/"
+    /** Folder of the list inside the library's assets; the same path is served from GitHub below. */
+    private const val ASSETS = "apps/"
+    private const val RAW = "https://raw.githubusercontent.com/stephenjoy98/app-common/main/common/src/main/assets/apps/"
     private const val LIST = RAW + "apps.json"
 
     private val _apps = MutableStateFlow<List<CatalogApp>?>(null)
@@ -63,10 +68,16 @@ object AppCatalog {
 
     private fun setInstall(id: String, state: Install) { _install.value = _install.value + (id to state) }
 
-    /** Loads the saved list straight away, then the latest from GitHub. */
+    /**
+     * Shows the last list fetched (or, on a fresh install, the one bundled in the APK) straight away, then the
+     * latest from GitHub.
+     */
     suspend fun refresh(context: Context) = withContext(Dispatchers.IO) {
         val saved = File(context.filesDir, "apps.json")
-        if (_apps.value == null) runCatching { _apps.value = parse(saved.readText()) }
+        if (_apps.value == null) {
+            runCatching { _apps.value = parse(saved.readText()) }
+                .recoverCatching { _apps.value = parse(context.assets.open(ASSETS + "apps.json").bufferedReader().use { it.readText() }) }
+        }
         val fresh = get(LIST) ?: return@withContext
         runCatching { parse(fresh) }.onSuccess {
             _apps.value = it
@@ -86,6 +97,7 @@ object AppCatalog {
                     summary = o.optString("summary"),
                     description = o.optString("description"),
                     iconUrl = o.optString("icon").let { if (it.startsWith("http")) it else RAW + it },
+                    iconAsset = o.optString("icon").takeIf { it.isNotEmpty() && !it.startsWith("http") }?.let { ASSETS + it },
                     repo = o.getString("repo"),
                     apkPattern = Regex(o.optString("apk", ".*\\.apk$")),
                 )
@@ -103,7 +115,7 @@ object AppCatalog {
         return runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 
-    /** The app's icon: from the file cache, else downloaded once. */
+    /** The app's icon: from the file cache, else downloaded (weekly), else the copy bundled in the APK. */
     suspend fun icon(context: Context, app: CatalogApp): Bitmap? = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "app-icons").apply { mkdirs() }
         val file = File(dir, app.id + ".png")
@@ -111,6 +123,7 @@ object AppCatalog {
             runCatching { download(app.iconUrl, file) { } }.onFailure { Log.w(TAG, "icon ${app.id}", it) }
         }
         runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull()
+            ?: app.iconAsset?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
     }
 
     /** The newest stable release's version and APK link. */
