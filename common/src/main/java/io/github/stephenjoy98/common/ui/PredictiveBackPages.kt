@@ -116,7 +116,6 @@ fun <T> PredictiveBackPages(
                     .togetherWith(slideOutHorizontally(slide) { -it / 5 } + fadeOut(effectsSpring()))
             }
         },
-        label = "pages",
     ) { page ->
         // The leaving page's corners round as it shrinks (Material 3 expressive's predictive back).
         val corner by this.transition.animateDp(label = "corner") { if (it == EnterExitState.PostExit && (gesture || backwards)) 32.dp else 0.dp }
