@@ -13,10 +13,11 @@ update, so the apps keep one look.
 | `about` | `AboutCard`, `LinkRow`, `FeaturesCard`, `FeatureRow`, `CreditsCard`/`Credit`, `MadeWith`, `ClaudeMark`, `GITHUB_USER`. | Each app's About page arranges them with its own text. |
 | `apps` | `AppCatalog` (the list of apps below: bundled copy, then the newest from GitHub; installs with PackageInstaller), `AppsSection`, `CatalogInstallReceiver`. | "My apps" / "More apps" on About. |
 | `assets/apps` | **The list of apps** itself: `apps.json` + `icons/<id>.png`. | Bundled in every APK and read live from GitHub. |
+| `haptics` | **The haptics engine**: `Haptic` (TAP, SELECT, ON, OFF, LONG_PRESS, CONFIRM, WARNING, REJECT, DONE, each with a pattern of its own), `Haptics.play()`, `rememberHaptic()`, `tapped { }`, `switched { }`, `haptic.switch(…)`, and the Vibration setting (`vibrationTile()` / `VibrationRow()`, kept in app-common's own preferences). Played with [multihaptic](https://github.com/xfqwdsj/multihaptic): the phone's tuned primitives where it has them, simpler fallbacks elsewhere. `SettingRow`, the About parts and the apps list already buzz. | Every app: wrap its own clicks and actions, and put `SettingsGroup("Feel") { vibrationTile() }` in Settings. |
 | `ui` | `SwipeSnackbarHost`: snackbars you can swipe away. | Wherever an app shows snackbars. |
 | `res/drawable` | Every Material icon the apps use, all from the **Round** set (filled, rounded corners), as `ic_<name>.xml`. | `R.drawable.ic_<name>` from app code. |
 
-The library manifest adds INTERNET, REQUEST_INSTALL_PACKAGES, the launcher-apps `<queries>` and the receiver,
+The library manifest adds INTERNET, REQUEST_INSTALL_PACKAGES, VIBRATE, the launcher-apps `<queries>` and the receiver,
 so apps don't repeat them.
 
 ## Using it in an app

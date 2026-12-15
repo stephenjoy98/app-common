@@ -6,6 +6,8 @@ package io.github.stephenjoy98.common.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import io.github.stephenjoy98.common.haptics.Haptic
+import io.github.stephenjoy98.common.haptics.rememberHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,10 +138,14 @@ fun SettingRow(
     dot: Boolean = false,
     new: Boolean = false,
 ) {
+    // Every row buzzes: a switch on or off, a click a light tap (see haptics/Haptics).
+    val haptic = rememberHaptic()
+    val toggle: (Boolean) -> Unit = { on -> haptic(if (on) Haptic.ON else Haptic.OFF); onChecked(on) }
     val click: (() -> Unit)? = when {
         !enabled -> null
-        checked != null -> ({ onChecked(!checked) })
-        else -> onClick
+        checked != null -> ({ toggle(!checked) })
+        onClick != null -> ({ haptic(Haptic.TAP); onClick() })
+        else -> null
     }
     val sub = tileSubtitleColor()
     Row(
@@ -157,7 +163,7 @@ fun SettingRow(
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = sub)
         }
         if (dot) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
-        if (checked != null) Switch(checked = checked, onCheckedChange = onChecked, enabled = enabled)
+        if (checked != null) Switch(checked = checked, onCheckedChange = toggle, enabled = enabled)
     }
 }
 

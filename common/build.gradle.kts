@@ -39,4 +39,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // The haptics engine (haptics/): vibration patterns with fallbacks for every phone. 0.2.2 is the last release
+    // built with the apps' Kotlin 2.2.21; 0.3 needs Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12.
+    implementation("top.ltfan.multihaptic:multihaptic-core:0.2.2")
 }

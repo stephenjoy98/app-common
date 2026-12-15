@@ -61,6 +61,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.common.R
+import io.github.stephenjoy98.common.haptics.Haptic
+import io.github.stephenjoy98.common.haptics.tapped
 import kotlinx.coroutines.launch
 
 /** "My apps" and "More apps by @stephenjoy98", leaving out this app itself. Shows nothing until the list loads. */
@@ -123,7 +125,9 @@ private fun AppsCard(title: String, subtitle: String, tiles: @Composable () -> U
 @Composable
 private fun AppTile(app: CatalogApp, onClick: () -> Unit, onLongClick: () -> Unit) {
     Column(
-        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(vertical = 6.dp),
+        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = tapped(onClick = onClick), onLongClick = tapped(Haptic.LONG_PRESS, onLongClick))
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AppIcon(app, 56.dp)
@@ -188,7 +192,7 @@ private fun AppDetailsSheet(app: CatalogApp, installedVersion: String?, onDismis
             }
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
-                    onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.releasesUrl))) } },
+                    onClick = tapped { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.releasesUrl))) } },
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(18.dp))
@@ -197,7 +201,7 @@ private fun AppDetailsSheet(app: CatalogApp, installedVersion: String?, onDismis
                 }
                 val busy = state is AppCatalog.Install.Downloading
                 Button(
-                    onClick = {
+                    onClick = tapped {
                         if (installedVersion != null && !newer) AppCatalog.open(context, app)
                         else scope.launch { AppCatalog.installLatest(context, app) }
                     },
