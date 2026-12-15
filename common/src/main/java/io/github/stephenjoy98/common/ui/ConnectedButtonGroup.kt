@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.rememberHaptic
+import io.github.stephenjoy98.common.theme.effectsSpring
+import io.github.stephenjoy98.common.theme.fastSpatialSpring
 
 /**
  * Material 3 expressive's connected button group, for a single choice (Light · Dark · System): separate buttons with
@@ -83,11 +85,12 @@ private fun ConnectedButton(
         selected || outer -> full
         else -> inner
     }
-    val start by animateDpAsState(corner(first), label = "start")
-    val end by animateDpAsState(corner(last), label = "end")
+    // Corners morph on a bouncy spring, colours fade without one (Material 3 expressive motion).
+    val start by animateDpAsState(corner(first), fastSpatialSpring(), label = "start")
+    val end by animateDpAsState(corner(last), fastSpatialSpring(), label = "end")
     val c = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (selected) c.primary else c.secondaryContainer, label = "container")
-    val content by animateColorAsState(if (selected) c.onPrimary else c.onSecondaryContainer, label = "content")
+    val container by animateColorAsState(if (selected) c.primary else c.secondaryContainer, effectsSpring(), label = "container")
+    val content by animateColorAsState(if (selected) c.onPrimary else c.onSecondaryContainer, effectsSpring(), label = "content")
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
