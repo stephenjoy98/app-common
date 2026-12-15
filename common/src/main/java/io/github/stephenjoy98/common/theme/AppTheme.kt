@@ -139,10 +139,27 @@ private val expressiveTypography = baseTypography.run {
     )
 }
 
-/** Spatial motion: a gentle bouncy spring with Material expressive, a quick settle otherwise. */
+/**
+ * Spatial motion (things that move or change size and shape): Material 3 expressive's default spatial spring (damping
+ * 0.8, stiffness 380) with Material expressive, a quick settle otherwise.
+ */
 @Composable
 fun <T> spatialSpring(): FiniteAnimationSpec<T> =
-    if (LocalExpressive.current) spring(dampingRatio = 0.72f, stiffness = 380f) else spring(dampingRatio = 1f, stiffness = 600f)
+    if (LocalExpressive.current) spring(dampingRatio = 0.8f, stiffness = 380f) else spring(dampingRatio = 1f, stiffness = 600f)
+
+/**
+ * Fast spatial motion for small parts (buttons, chips, corners morphing): Material 3 expressive's fast spatial spring
+ * (damping 0.6, stiffness 800, a visible bounce) with Material expressive, a quick settle otherwise.
+ */
+@Composable
+fun <T> fastSpatialSpring(): FiniteAnimationSpec<T> =
+    if (LocalExpressive.current) spring(dampingRatio = 0.6f, stiffness = 800f) else spring(dampingRatio = 1f, stiffness = 1400f)
+
+/**
+ * Effects (colour and opacity): Material 3 expressive's default effects spring, no bounce (damping 1, stiffness
+ * 1600). The same with or without Material expressive.
+ */
+fun <T> effectsSpring(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
 
 /**
  * The Material 3 theme of every app by @stephenjoy98. Each app reads its own prefs and passes them in:

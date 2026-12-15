@@ -94,25 +94,26 @@ object Haptics {
         prefs?.edit()?.putBoolean("enabled", enabled)?.putBoolean("tried", tried)?.apply()
     }
 
+    // Strengths raised a step in 1.x (user, 2026-12-15: "slightly increase the intensity"); 1 is the strongest.
     private val effects: Map<Haptic, HapticEffect> = mapOf(
-        Haptic.TAP to HapticEffect { tick { scale = 0.7f } },
-        Haptic.SELECT to HapticEffect { tick { scale = 0.35f } },
-        Haptic.ON to HapticEffect { click { scale = 0.9f } },
-        Haptic.OFF to HapticEffect { lowTick { scale = 0.6f } },
-        Haptic.LONG_PRESS to HapticEffect { thud { scale = 0.7f } },
+        Haptic.TAP to HapticEffect { tick { scale = 0.85f } },
+        Haptic.SELECT to HapticEffect { tick { scale = 0.5f } },
+        Haptic.ON to HapticEffect { click { scale = 1f } },
+        Haptic.OFF to HapticEffect { lowTick { scale = 0.75f } },
+        Haptic.LONG_PRESS to HapticEffect { thud { scale = 0.85f } },
         Haptic.CONFIRM to HapticEffect {
-            click { scale = 0.6f }
+            click { scale = 0.75f }
             click { delay = 90.milliseconds }
         },
-        Haptic.WARNING to HapticEffect { slowRise { scale = 0.6f } },
+        Haptic.WARNING to HapticEffect { slowRise { scale = 0.75f } },
         Haptic.REJECT to HapticEffect {
             thud
             thud { delay = 140.milliseconds }
         },
         Haptic.DONE to HapticEffect {
-            quickRise { scale = 0.7f }
+            quickRise { scale = 0.85f }
             click { delay = 40.milliseconds }
-            click { scale = 0.8f; delay = 90.milliseconds }
+            click { scale = 0.95f; delay = 90.milliseconds }
             click { delay = 90.milliseconds }
         },
     )
