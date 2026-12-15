@@ -94,26 +94,28 @@ object Haptics {
         prefs?.edit()?.putBoolean("enabled", enabled)?.putBoolean("tried", tried)?.apply()
     }
 
-    // Strengths raised a step in 1.x (user, 2026-12-15: "slightly increase the intensity"); 1 is the strongest.
+    // Firm (user, 2026-12-15: "slightly increase the intensity", then "increase the vibration intensity"): every
+    // primitive at or near full strength (1 is the most a phone gives). Taps are a light click rather than a tick, as
+    // a tick is faint even at full strength; the kinds still differ by primitive and rhythm.
     private val effects: Map<Haptic, HapticEffect> = mapOf(
-        Haptic.TAP to HapticEffect { tick { scale = 0.85f } },
-        Haptic.SELECT to HapticEffect { tick { scale = 0.5f } },
+        Haptic.TAP to HapticEffect { click { scale = 0.7f } },
+        Haptic.SELECT to HapticEffect { tick { scale = 1f } },
         Haptic.ON to HapticEffect { click { scale = 1f } },
-        Haptic.OFF to HapticEffect { lowTick { scale = 0.75f } },
-        Haptic.LONG_PRESS to HapticEffect { thud { scale = 0.85f } },
+        Haptic.OFF to HapticEffect { lowTick { scale = 1f } },
+        Haptic.LONG_PRESS to HapticEffect { thud { scale = 1f } },
         Haptic.CONFIRM to HapticEffect {
-            click { scale = 0.75f }
+            click { scale = 1f }
             click { delay = 90.milliseconds }
         },
-        Haptic.WARNING to HapticEffect { slowRise { scale = 0.75f } },
+        Haptic.WARNING to HapticEffect { slowRise { scale = 1f } },
         Haptic.REJECT to HapticEffect {
             thud
             thud { delay = 140.milliseconds }
         },
         Haptic.DONE to HapticEffect {
-            quickRise { scale = 0.85f }
+            quickRise { scale = 1f }
             click { delay = 40.milliseconds }
-            click { scale = 0.95f; delay = 90.milliseconds }
+            click { delay = 90.milliseconds }
             click { delay = 90.milliseconds }
         },
     )
