@@ -2,6 +2,8 @@
 <!-- Merged into every app that uses app-common. Everything here is for the apps list on the About page. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The haptics engine (haptics/Haptics.kt): a vibration pattern for each kind of action. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Reads apps.json and icons from GitHub, downloads release APKs. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Installs another app from the list (Android asks the person to confirm). -->

@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import io.github.stephenjoy98.common.haptics.tapped
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +72,7 @@ fun LinkRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick = onClick)).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,7 +108,7 @@ fun FeaturesCard(features: List<Pair<Int, String>>, onSeeAll: () -> Unit) {
             }
             HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = onSeeAll).padding(horizontal = 20.dp, vertical = 16.dp),
+                Modifier.fillMaxWidth().clickable(onClick = tapped(onClick = onSeeAll)).padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -132,7 +133,7 @@ fun CreditsCard(title: String, credits: List<Credit>, open: (String) -> Unit) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             for (c in credits) {
-                Column(Modifier.fillMaxWidth().clickable { open(c.url) }.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                Column(Modifier.fillMaxWidth().clickable(onClick = tapped { open(c.url) }).padding(horizontal = 20.dp, vertical = 10.dp)) {
                     Text(c.name, style = MaterialTheme.typography.bodyLarge)
                     Text(c.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -172,7 +173,7 @@ fun MadeWith(modifier: Modifier = Modifier, onProfile: () -> Unit) {
         inlineContent = inline,
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
-        modifier = modifier.clickable(onClick = onProfile),
+        modifier = modifier.clickable(onClick = tapped(onClick = onProfile)),
     )
 }
 

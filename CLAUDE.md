@@ -20,4 +20,11 @@ change reaches every app. README.md explains the contents and how apps include i
   each app, build it, bump its version + CHANGELOG if visible. UI changes need an approved mockup first.
 - heat-map passes its own orange `lightScheme` to `AppTheme` (its light theme was orange before app-common); every
   other app uses the neutral schemes.
+- **Haptics engine (user, 2026-12-15: "Add the haptics engine to app-common and build all apps with the haptics.
+  Different type of actions must have different haptic feel to it.")**: `haptics/Haptics.kt`, moved from Waypoint.
+  Pick the kind by what an action means: TAP (buttons, rows, links, tiles), SELECT (tabs, chips, segments, radios),
+  ON/OFF (switches, ticks), LONG_PRESS, CONFIRM (saved, backed up, imported), WARNING (a "can't be undone" dialog
+  appears), REJECT (failed, deleted, reset), DONE (a milestone). multihaptic 0.2.2 (MIT) plays them with fallbacks.
+  `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
+  must not wrap those clicks again. Every app's Settings has `SettingsGroup("Feel") { vibrationTile() }`.
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
