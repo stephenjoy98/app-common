@@ -55,6 +55,7 @@ enum class Haptic {
  */
 object Haptics {
     private var prefs: SharedPreferences? = null
+    private var appContext: Context? = null
     private var vibrator: MultiVibrator? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -69,6 +70,7 @@ object Haptics {
     @Synchronized
     fun init(context: Context) {
         if (prefs != null) return
+        appContext = context.applicationContext
         val p = context.applicationContext.getSharedPreferences("app_common_haptics", Context.MODE_PRIVATE)
         prefs = p
         enabled = p.getBoolean("enabled", true)
@@ -114,6 +116,15 @@ object Haptics {
             click { delay = 90.milliseconds }
         },
     )
+
+    /**
+     * Plays [h] for an outcome that happens away from a view, e.g. after a save in a coroutine:
+     * `Haptics.play(Haptic.CONFIRM)`. Does nothing before [init] (any `tapped`, `rememberHaptic` or [play] call
+     * with a context does that).
+     */
+    fun play(h: Haptic) {
+        appContext?.let { play(it, h) }
+    }
 
     /** Plays [h], unless vibration or the phone's touch feedback is off. Safe to call from anywhere. */
     fun play(context: Context, h: Haptic) {
