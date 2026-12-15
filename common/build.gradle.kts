@@ -37,6 +37,7 @@ dependencies {
     api("androidx.compose.foundation:foundation")
     api("androidx.compose.material3:material3")
     implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // The haptics engine (haptics/): vibration patterns with fallbacks for every phone. 0.2.2 is the last release
