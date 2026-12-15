@@ -134,7 +134,12 @@ fun View.haptic(h: Haptic) = Haptics.play(context, h)
 @Composable
 fun rememberHaptic(): (Haptic) -> Unit {
     val view = LocalView.current
-    return remember(view) { { h: Haptic -> view.haptic(h) } }
+    // Reading the setting here too means a NEW badge or switch that reads Haptics' state shows the saved value.
+    return remember(view) {
+        Haptics.init(view.context)
+        val play: (Haptic) -> Unit = { h -> view.haptic(h) }
+        play
+    }
 }
 
 /** [onClick] with a [Haptic] first ([Haptic.TAP] unless said): `Button(onClick = tapped { save() })`. */
