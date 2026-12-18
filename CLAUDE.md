@@ -27,4 +27,11 @@ change reaches every app. README.md explains the contents and how apps include i
   appears), REJECT (failed, deleted, reset), DONE (a milestone). multihaptic 0.2.2 (MIT) plays them with fallbacks.
   `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
   must not wrap those clicks again. Every app's Settings has `SettingsGroup("Feel") { vibrationTile() }`.
+- **Progress haptics (user, 2026-12-18: "whenever there is a progress bar on screen, provide a haptic feedback. If
+  the progress bar is indeterminate provide a ticking feedback")**: next to every progress indicator that shows
+  something happening (a download, a backup, an import; not bars that show counts, like "12 of 50 found"), put
+  `ProgressHaptics(fraction)` for a determinate one (a tick at each tenth, faint to firm) or `IndeterminateHaptics()`
+  for a spinner (a faint tick every 800 ms while it shows). READY when something downloaded by itself is ready and
+  its prompt appears (an update); REFRESHED when new data arrived in the background and the page now shows it.
+  The apps list does both for app installs.
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
