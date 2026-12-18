@@ -176,6 +176,14 @@ private fun AppDetailsSheet(app: CatalogApp, installedVersion: String?, onDismis
                 }
             }
             Text(app.description.ifEmpty { app.summary }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
+            // Ticks as it downloads; READY when it's done and Android's install screen comes up.
+            io.github.stephenjoy98.common.haptics.ProgressHaptics((state as? AppCatalog.Install.Downloading)?.fraction)
+            val waiting = state is AppCatalog.Install.Waiting
+            val wasWaiting = remember { booleanArrayOf(waiting) }
+            LaunchedEffect(waiting) {
+                if (waiting && !wasWaiting[0]) io.github.stephenjoy98.common.haptics.Haptics.play(context, io.github.stephenjoy98.common.haptics.Haptic.READY)
+                wasWaiting[0] = waiting
+            }
             when (state) {
                 is AppCatalog.Install.Downloading -> LinearProgressIndicator(
                     progress = { state.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),

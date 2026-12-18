@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.provider.Settings
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
@@ -30,7 +31,7 @@ enum class Haptic {
     SELECT,
     /** One crisp click. Something switched or ticked on. */
     ON,
-    /** One soft, low tick. Something switched or ticked off. */
+    /** Two ticks, the second softer: a step down. Something switched or ticked off (un-marked, unchecked). */
     OFF,
     /** A single firm thud. A long press: a menu, a drag, a shortcut. */
     LONG_PRESS,
@@ -42,6 +43,16 @@ enum class Haptic {
     REJECT,
     /** A rise and three quick clicks. A milestone: a set finished, a goal reached. */
     DONE,
+    /**
+     * A spin and a firm click. Something that downloaded by itself is ready, and its prompt appears: an app update
+     * ready to install.
+     */
+    READY,
+    /**
+     * Two light ticks and a falling swell. New data arrived in the background and the page now shows it, e.g.
+     * newer content pulled from a server.
+     */
+    REFRESHED,
 }
 
 /**
@@ -101,7 +112,12 @@ object Haptics {
         Haptic.TAP to HapticEffect { click { scale = 0.7f } },
         Haptic.SELECT to HapticEffect { tick { scale = 1f } },
         Haptic.ON to HapticEffect { click { scale = 1f } },
-        Haptic.OFF to HapticEffect { lowTick { scale = 1f } },
+        // Two ticks rather than one low tick (user, 2026-12-18: un-marking should be felt): low ticks are too faint, or
+        // not played at all, on many phones.
+        Haptic.OFF to HapticEffect {
+            tick { scale = 1f }
+            tick { delay = 70.milliseconds; scale = 0.55f }
+        },
         Haptic.LONG_PRESS to HapticEffect { thud { scale = 1f } },
         Haptic.CONFIRM to HapticEffect {
             click { scale = 1f }
@@ -117,6 +133,15 @@ object Haptics {
             click { delay = 40.milliseconds }
             click { delay = 90.milliseconds }
             click { delay = 90.milliseconds }
+        },
+        Haptic.READY to HapticEffect {
+            spin { scale = 1f }
+            click { delay = 120.milliseconds }
+        },
+        Haptic.REFRESHED to HapticEffect {
+            tick { scale = 1f }
+            tick { delay = 70.milliseconds }
+            quickFall { delay = 70.milliseconds; scale = 0.9f }
         },
     )
 
@@ -134,9 +159,56 @@ object Haptics {
         init(context)
         if (!enabled) return
         if (Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
-        runCatching {
-            val v = vibrator ?: getVibrator(scope, context.applicationContext).also { vibrator = it }
-            v.vibrate(effects.getValue(h))
+        runCatching { vibrator(context).vibrate(effects.getValue(h)) }
+    }
+
+    internal fun vibrator(context: Context): MultiVibrator =
+        vibrator ?: getVibrator(scope, context.applicationContext).also { vibrator = it }
+}
+
+/**
+ * One step of a progress bar filling, at [fraction] (0..1): a tick that grows from faint to firm as it fills.
+ * [ProgressHaptics] calls it at each step; call it directly for progress that isn't on screen as Compose state.
+ */
+fun Haptics.progress(context: Context, fraction: Float) {
+    init(context)
+    if (!enabled) return
+    if (Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
+    val s = (0.35f + 0.65f * fraction.coerceIn(0f, 1f))
+    runCatching { vibrator(context).vibrate(HapticEffect { tick { scale = s } }) }
+}
+
+/**
+ * Ticks as a progress bar fills (a download, an import): once each time [progress] passes another 1/[steps] of the
+ * way, faint at the start and firm near the end ([Haptics.progress]). Null (nothing in progress) or a value that goes
+ * back starts over. Put it next to the bar, or wherever the progress is known while the app is open.
+ */
+@Composable
+fun ProgressHaptics(progress: Float?, steps: Int = 10) {
+    val context = LocalView.current.context
+    val last = remember { intArrayOf(-1) }
+    LaunchedEffect(progress) {
+        if (progress == null) { last[0] = -1; return@LaunchedEffect }
+        val step = (progress.coerceIn(0f, 1f) * steps).toInt()
+        if (step < last[0]) last[0] = -1
+        // The first value only sets the start, so a bar that appears half full doesn't buzz.
+        if (last[0] >= 0 && step > last[0] && step in 1 until steps) Haptics.progress(context, step.toFloat() / steps)
+        last[0] = step
+    }
+}
+
+/**
+ * Ticks steadily while an indeterminate progress indicator (a spinner, a bar with no amount) is on screen, so you
+ * can feel that something is still going on: a faint tick every [intervalMs]. Put it next to the indicator, inside
+ * the same `if`; it stops when it leaves the composition.
+ */
+@Composable
+fun IndeterminateHaptics(intervalMs: Long = 800) {
+    val context = LocalView.current.context
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(intervalMs)
+            Haptics.progress(context, 0f)
         }
     }
 }
