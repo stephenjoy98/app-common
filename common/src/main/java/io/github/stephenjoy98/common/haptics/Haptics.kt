@@ -31,7 +31,7 @@ enum class Haptic {
     SELECT,
     /** One crisp click. Something switched or ticked on. */
     ON,
-    /** One soft, low tick. Something switched or ticked off. */
+    /** Two ticks, the second softer: a step down. Something switched or ticked off (un-marked, unchecked). */
     OFF,
     /** A single firm thud. A long press: a menu, a drag, a shortcut. */
     LONG_PRESS,
@@ -112,7 +112,12 @@ object Haptics {
         Haptic.TAP to HapticEffect { click { scale = 0.7f } },
         Haptic.SELECT to HapticEffect { tick { scale = 1f } },
         Haptic.ON to HapticEffect { click { scale = 1f } },
-        Haptic.OFF to HapticEffect { lowTick { scale = 1f } },
+        // Two ticks rather than one low tick (user, 2026-12-18: un-marking should be felt): low ticks are too faint, or
+        // not played at all, on many phones.
+        Haptic.OFF to HapticEffect {
+            tick { scale = 1f }
+            tick { delay = 70.milliseconds; scale = 0.55f }
+        },
         Haptic.LONG_PRESS to HapticEffect { thud { scale = 1f } },
         Haptic.CONFIRM to HapticEffect {
             click { scale = 1f }
