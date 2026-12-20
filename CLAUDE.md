@@ -35,3 +35,7 @@ change reaches every app. README.md explains the contents and how apps include i
   its prompt appears (an update); REFRESHED when new data arrived in the background and the page now shows it.
   The apps list does both for app installs.
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
+- **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. Apps opt in with
+  `ProvideSnow { }` inside their theme and `winterTile()` in Settings → Look; without it `snowCap` and `Snowfall` draw
+  nothing, so adding the package changed no other app. Flakes are placed from the frame clock alone (no per-canvas
+  state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.

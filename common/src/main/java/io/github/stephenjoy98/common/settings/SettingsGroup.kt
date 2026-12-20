@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.theme.LocalExpressive
+import io.github.stephenjoy98.common.winter.snowCap
 
 /**
  * Collects the tiles of one [SettingsGroup]. The block runs while the group is composed, so it may read state and
@@ -87,7 +88,8 @@ fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: Settin
                     shape = tileShape(i, scope.tiles.size, outer),
                     color = if (tile.highlight) scheme.primaryContainer else scheme.surfaceContainer,
                     contentColor = if (tile.highlight) scheme.onPrimaryContainer else scheme.onSurface,
-                    modifier = Modifier.fillMaxWidth(),
+                    // the winter theme's snow settles on the top of the group
+                    modifier = Modifier.fillMaxWidth().let { if (i == 0) it.snowCap(outer, seed = title.hashCode()) else it },
                 ) {
                     CompositionLocalProvider(LocalTileHighlighted provides tile.highlight) { tile.content() }
                 }
@@ -177,10 +179,11 @@ val LocalTileCardColor = compositionLocalOf { Color.Unspecified }
 @Composable
 fun TiledCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val color = MaterialTheme.colorScheme.surfaceContainer
+    val outer = if (LocalExpressive.current) 24.dp else 16.dp
     Surface(
-        shape = RoundedCornerShape(if (LocalExpressive.current) 24.dp else 16.dp),
+        shape = RoundedCornerShape(outer),
         color = color,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().snowCap(outer),
     ) {
         CompositionLocalProvider(LocalTileCardColor provides color) { Column(content = content) }
     }

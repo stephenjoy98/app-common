@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import io.github.stephenjoy98.common.R
+import io.github.stephenjoy98.common.winter.snowCap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -54,7 +55,7 @@ const val GITHUB_PROFILE = "https://github.com/$GITHUB_USER"
 /** One About card: `surfaceContainer`, the theme's large corners, [padding] inside (0 for cards made of rows). */
 @Composable
 fun AboutCard(padding: Dp = 20.dp, content: @Composable () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().snowCap(28.dp)) {
         Column(Modifier.padding(padding)) { content() }
     }
 }
