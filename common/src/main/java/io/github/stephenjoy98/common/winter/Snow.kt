@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -120,44 +119,42 @@ private fun isDark(background: Color) = background.luminance() < 0.4f
 // ---- Snow on top of a card ----
 
 /**
- * A drift of snow along the top edge of a card, chip or button whose top corners are [corner], drawn just above
- * and over its edge, with a few lumps hanging down. Put it before the card's own clip (outside the shape), after its
- * padding: `Modifier.padding(16.dp).snowCap(24.dp).clip(shape)`. [seed] varies the shape between cards of the same
- * width. Nothing is drawn unless [LocalSnow] is on.
+ * A drift of snow along the top edge of a card, chip or button whose top corners are [corner]: soft mounds on top, a
+ * smooth bumpy underside hanging a little over the edge with blue shade along it, and now and then a pile split in
+ * two or three. Each card gets its own shape ([seed], random unless given). Put it before the card's own clip
+ * (outside the shape), after its padding: `Modifier.padding(16.dp).snowCap(24.dp).clip(shape)`. [top] is how far below
+ * the modifier's top the card is drawn: a chip or a small button is drawn in the middle of its 48 dp touch area, so
+ * its snow would float above it (a 32 dp chip: `top = 8.dp`). Nothing is drawn unless [LocalSnow] is on.
  */
-fun Modifier.snowCap(corner: Dp, seed: Int = 0): Modifier = composed {
+fun Modifier.snowCap(corner: Dp, seed: Int? = null, top: Dp = 0.dp): Modifier = composed {
     if (!LocalSnow.current) return@composed Modifier
     val dark = isDark(MaterialTheme.colorScheme.background)
+    val s = seed ?: remember { Random.nextInt() }
     Modifier.drawWithCache {
-        val drift = Drift.of(size.width, min(corner.toPx(), size.height / 2f), density, seed)
+        val y = top.toPx()
+        val drift = Drift.of(size.width, min(corner.toPx(), (size.height - 2 * y) / 2f), density, s)
         onDrawWithContent {
             drawContent()
-            drift.draw(this, dark)
+            translate(top = y) { drift.draw(this, dark) }
         }
     }
 }
 
 private class Drift(val fill: Path, val top: Path) {
     fun draw(scope: DrawScope, dark: Boolean) = with(scope) {
-        // a soft shadow on the card, the blue-grey underside, then the white body lifted so a rim of the underside
-        // shows at the bottom, and on light pages a thin blue-grey edge so white snow reads on white cards
-        translate(top = 2.dp.toPx()) { drawPath(fill, Color.Black.copy(alpha = if (dark) 0.22f else 0.09f)) }
-        drawPath(fill, if (dark) Color(0xFFAABACE) else Color(0xFFE6EDF7))
-        clipPath(fill) { translate(top = -1.5f.dp.toPx()) { drawPath(fill, Color(0xFFFAFCFF)) } }
-        if (!dark) drawPath(top, Color(0xFFA8B8CE), style = Stroke(width = 1.dp.toPx()))
+        // a soft shadow on the card, the blue underside, then the white body lifted so the blue shows along the
+        // bottom, and on light pages a thin blue-grey line on top so white snow reads on a light page
+        translate(top = 2.dp.toPx()) { drawPath(fill, Color.Black.copy(alpha = if (dark) 0.25f else 0.10f)) }
+        drawPath(fill, if (dark) Color(0xFF9FBBDD) else Color(0xFFC9DCF2))
+        clipPath(fill) { translate(top = -3.dp.toPx()) { drawPath(fill, Color(0xFFFAFCFF)) } }
+        if (!dark) drawPath(top, Color(0xFFB4C6DC), style = Stroke(width = 1.dp.toPx()))
     }
 
     companion object {
-        fun of(w: Float, r: Float, density: Float, seed: Int): Drift {
-            val dp = density
-            val rng = Random(seed * 7919 + w.roundToInt())
-            val a = r * 0.3f
-            val b = w - r * 0.3f
-            val span = b - a
-            val hmax = (if (w > 120 * dp) 11f else 8f) * dp
-            val lumps = List(max(3, (span / (27 * dp)).toInt())) {
-                Triple(a + rng.nextFloat() * span, (15 + rng.nextFloat() * 19) * dp, 0.35f + rng.nextFloat() * 0.45f)
-            }
+        fun of(w: Float, r: Float, dp: Float, seed: Int): Drift {
+            val rng = Random(seed)
+            fun rnd(a: Float, b: Float) = a + rng.nextFloat() * (b - a)
+            val hmax = (if (w > 120 * dp) 15f else 10f) * dp
             // the card's own top outline: flat, curving down into the corners
             fun edge(x: Float): Float {
                 val dx = when {
@@ -167,41 +164,48 @@ private class Drift(val fill: Path, val top: Path) {
                 }
                 return r - sqrt(max(r * r - dx * dx, 0f))
             }
-            val n = max(8, (span / (3 * dp)).toInt())
-            val tops = ArrayList<Offset>(n + 1)
-            val bottoms = ArrayList<Offset>(n + 1)
-            for (i in 0..n) {
-                val x = a + span * i / n
-                val t = ((x - a) / span).coerceIn(0f, 1f)
-                val taper = max(sin(PI * t).toFloat(), 0f).pow(0.45f)
-                var h = 0.55f * sin(PI * t).toFloat()
-                for ((lx, lw, lh) in lumps) h += lh * exp(-((x - lx) / lw).pow(2))
-                h = min(h, 1.25f) / 1.25f
-                val e = edge(x)
-                tops += Offset(x, e - (2 * dp + hmax * h) * taper)
-                bottoms += Offset(x, e + 3.5f * dp * taper)
-            }
-            val top = Path().apply { moveTo(tops[0].x, tops[0].y); for (p in tops.drop(1)) lineTo(p.x, p.y) }
-            var fill = Path().apply {
-                moveTo(tops[0].x, tops[0].y)
-                for (p in tops.drop(1)) lineTo(p.x, p.y)
-                for (p in bottoms.asReversed()) lineTo(p.x, p.y)
-                close()
-            }
-            // a few lumps hanging over the edge, where it's flat
-            val flat = w - 2 * r - 16 * dp
-            if (flat > 24 * dp) {
-                repeat(max(1, (w / (70 * dp)).toInt())) {
-                    val dx = r + 8 * dp + rng.nextFloat() * flat
-                    val dw = (6 + rng.nextFloat() * 3) * dp
-                    val dl = (5 + rng.nextFloat() * 3) * dp
-                    val drip = Path().apply {
-                        addOval(androidx.compose.ui.geometry.Rect(dx - dw / 2, dl - dw, dx + dw / 2, dl))
-                        moveTo(dx - dw * 0.9f, 0f); lineTo(dx + dw * 0.9f, 0f)
-                        lineTo(dx + dw / 2, dl - dw / 2); lineTo(dx - dw / 2, dl - dw / 2); close()
-                    }
-                    fill = Path.combine(PathOperation.Union, fill, drip)
+            // one pile, or on a wide card sometimes two or three with gaps between
+            val a0 = r * 0.12f
+            val b0 = w - r * 0.12f
+            val segments = if (w > 200 * dp && rng.nextFloat() < 0.4f) {
+                val gap = rnd(10f, 24f) * dp
+                val cuts = if (rng.nextBoolean()) listOf(rnd(0.25f, 0.75f)) else listOf(rnd(0.25f, 0.4f), rnd(0.6f, 0.75f))
+                val points = listOf(a0) + cuts.map { a0 + it * (b0 - a0) } + b0
+                points.zipWithNext().mapIndexed { i, (s, e) ->
+                    (s + if (i > 0) gap / 2 else 0f) to (e - if (i < points.size - 2) gap / 2 else 0f)
                 }
+            } else listOf(a0 to b0)
+            val fill = Path()
+            val top = Path()
+            for ((a, b) in segments) {
+                val span = b - a
+                val mounds = List((span / (18 * dp)).toInt() + 2) { Triple(rnd(a, b), rnd(9f, 22f) * dp, rnd(0.35f, 0.9f)) }
+                val lobes = List(max(1, (span / (55 * dp)).toInt())) {
+                    Triple(rnd(a + 0.1f * span, b - 0.1f * span), rnd(4f, 8f) * dp, rnd(2.5f, 6f) * dp)
+                }
+                val l1 = rnd(9f, 14f) * dp; val p1 = rnd(0f, 6.28f)
+                val l2 = rnd(4f, 7f) * dp; val p2 = rnd(0f, 6.28f)
+                val n = max(8, (span / (1.5f * dp)).toInt())
+                val tops = ArrayList<Offset>(n + 1)
+                val bottoms = ArrayList<Offset>(n + 1)
+                for (i in 0..n) {
+                    val x = a + span * i / n
+                    val wave = sin(PI * i / n).toFloat().coerceAtLeast(0f)
+                    var h = 0.15f
+                    for ((mx, mw, mh) in mounds) h += mh * exp(-((x - mx) / mw).pow(2))
+                    h = min(h, 1.3f) / 1.3f
+                    var hang = 2.5f * dp + 1.5f * dp * (0.5f + 0.5f * sin(x / l1 + p1)) + 0.6f * dp * (0.5f + 0.5f * sin(x / l2 + p2))
+                    for ((lx, lw, lh) in lobes) hang += lh * exp(-((x - lx) / lw).pow(2))
+                    val e = edge(x)
+                    tops += Offset(x, e - (1.5f * dp + hmax * h) * wave.pow(0.6f))
+                    bottoms += Offset(x, e + hang * wave.pow(0.3f))
+                }
+                top.moveTo(tops[0].x, tops[0].y)
+                for (pt in tops.drop(1)) top.lineTo(pt.x, pt.y)
+                fill.moveTo(tops[0].x, tops[0].y)
+                for (pt in tops.drop(1)) fill.lineTo(pt.x, pt.y)
+                for (pt in bottoms.asReversed()) fill.lineTo(pt.x, pt.y)
+                fill.close()
             }
             return Drift(fill, top)
         }
@@ -244,10 +248,11 @@ fun Snowfall(modifier: Modifier = Modifier, falling: Boolean = true) {
         val count = min(flakes.size, (wDp * hDp / 5000f).toInt().coerceAtLeast(12))
         for (i in 0 until count) {
             val f = flakes[i]
-            val speed = 22.0 + f.depth * 38.0
+            // heavier flakes fall faster and straighter; the small ones drift down slowly and sway more
+            val speed = 12.0 + f.depth.toDouble().pow(1.5) * 72.0
             val y = ((f.v * travel + speed * t) % travel - 10.0).toFloat() * dp
-            val x = (f.u * wDp + sin(t * f.freq + f.phase).toFloat() * (6f + f.depth * 10f)) * dp
-            val radius = (1.1f + f.depth * 2.3f) * dp
+            val x = (f.u * wDp + sin(t * f.freq + f.phase).toFloat() * (13f - f.depth * 8f)) * dp
+            val radius = (0.8f + f.depth * 1.8f) * dp
             val alpha = (0.45f + f.depth * 0.5f) * fade
             if (!dark) drawCircle(Color(0xFF9DB0CA).copy(alpha = alpha * 0.55f), radius + 0.7f * dp, Offset(x, y))
             drawCircle(Color.White.copy(alpha = alpha), radius, Offset(x, y))

@@ -89,7 +89,7 @@ fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: Settin
                     color = if (tile.highlight) scheme.primaryContainer else scheme.surfaceContainer,
                     contentColor = if (tile.highlight) scheme.onPrimaryContainer else scheme.onSurface,
                     // the winter theme's snow settles on the top of the group
-                    modifier = Modifier.fillMaxWidth().let { if (i == 0) it.snowCap(outer, seed = title.hashCode()) else it },
+                    modifier = Modifier.fillMaxWidth().let { if (i == 0) it.snowCap(outer) else it },
                 ) {
                     CompositionLocalProvider(LocalTileHighlighted provides tile.highlight) { tile.content() }
                 }
