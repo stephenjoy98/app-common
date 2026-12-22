@@ -43,3 +43,9 @@ change reaches every app. README.md explains the contents and how apps include i
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
   orientation, no sizes taken from one phone's screen, and pages that keep their state when the window changes size. The
   shared parts (window size, two panes, dock or rail) then belong here, so every app gets them.
+- **Changelog + short What's new (owner, 2026-12-22: "make the changelog shorter / condensed on the first sheet when
+  app update is completed. Add the winter theme, and changes to changelog in app-common")**: `changelog/` holds the
+  parser every app had its own copy of (`Changelog`, `Release`, `SemVer`) plus `ReleaseNotes` and `WhatsNewSheet`
+  (mockup approved in Waypoint, `docs/design/whats-new-short-mockup.png`). Section icons: Added `ic_add_circle`,
+  Fixed `ic_build`, Removed `ic_remove_circle`, else `ic_autorenew`. Apps switch by deleting `data/Changelog.kt` and
+  importing `io.github.stephenjoy98.common.changelog.*` (Waypoint 1.19.0 did).
