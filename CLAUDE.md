@@ -39,3 +39,7 @@ change reaches every app. README.md explains the contents and how apps include i
   `ProvideSnow { }` inside their theme and `winterTile()` in Settings → Look; without it `snowCap` and `Snowfall` draw
   nothing, so adding the package changed no other app. Flakes are placed from the frame clock alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
+- **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
+  in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
+  orientation, no sizes taken from one phone's screen, and pages that keep their state when the window changes size. The
+  shared parts (window size, two panes, dock or rail) then belong here, so every app gets them.
