@@ -54,3 +54,8 @@ change reaches every app. README.md explains the contents and how apps include i
   page: the account first as in the Pixel's settings (Backup and Devices inside it), "Look and feel" second, the app's
   own sections in the middle, Updates and About last. Not started: Pulse builds it first (its
   `docs/design/settings-mockup.png`), then it moves here with the order fixed by the shared code, not by each app.
+- **The dock (owner, 2026-12-22: "Move the dock to app-common ... the home button on the left hand side, the settings
+  on the right. Keep these features same and all the apps and rest of the things let the individual apps decide",
+  mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: `ui/AppDock.kt`, from Waypoint's
+  FloatingDock. Fixed: home first, Settings last, same pill/springs/haptics/snow, 88 dp tabs. Each app: the middle
+  tabs, round `DockButton`s beside it, and what its pages do. The top bar's gear goes once Settings is in the dock.
