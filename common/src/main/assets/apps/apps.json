@@ -50,6 +50,16 @@
       "icon": "icons/waypoint.png",
       "repo": "stephenjoy98/waypoint",
       "apk": "^waypoint-[0-9.]+\\.apk$"
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "package": "io.github.stephenjoy98.pulse",
+      "summary": "Your taps and swipes, as a heatmap",
+      "description": "Counts your taps and swipes in every app and draws them as a heatmap of your screen, with your most touched apps, records, an hourly report and how often you press each letter. Only totals are kept, never the order. It needs Shevery or Shizuku to see touches, and can back up to your Google account.",
+      "icon": "icons/pulse.png",
+      "repo": "stephenjoy98/pulse",
+      "apk": "^pulse-[0-9.]+\\.apk$"
     }
   ]
 }

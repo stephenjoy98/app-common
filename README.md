@@ -1,7 +1,7 @@
 # app-common
 
 Shared code for every Android app by [@stephenjoy98](https://github.com/stephenjoy98): Toolkit, Mycopi, Location
-Ticker (heat-map), Cookbook Recipes and Waypoint. Change something here and every app picks it up at its next submodule
+Ticker (heat-map), Cookbook Recipes, Waypoint and Pulse. Change something here and every app picks it up at its next submodule
 update, so the apps keep one look.
 
 ## What's inside (`common/`, package `io.github.stephenjoy98.common`)
@@ -57,6 +57,7 @@ others under **More apps** (tap for what it does, its GitHub releases, and Insta
 | <img src="common/src/main/assets/apps/icons/cookbook-recipes.png" width="48"> Cookbook Recipes | Your recipes, saved from anywhere | [recipes](https://github.com/stephenjoy98/recipes/releases) |
 | <img src="common/src/main/assets/apps/icons/toolkit.png" width="48"> Toolkit | Small, private tools for your phone | [toolkit](https://github.com/stephenjoy98/toolkit/releases) |
 | <img src="common/src/main/assets/apps/icons/waypoint.png" width="48"> Waypoint | Track what you've found in your games | [waypoint](https://github.com/stephenjoy98/waypoint/releases) |
+| <img src="common/src/main/assets/apps/icons/pulse.png" width="48"> Pulse | Your taps and swipes, as a heatmap | [pulse](https://github.com/stephenjoy98/pulse/releases) |
 
 The list is `common/src/main/assets/apps/apps.json`. Each app ships the copy it was built with, so the list shows
 offline from the first open, and fetches the newest from
