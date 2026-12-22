@@ -6,6 +6,7 @@ package io.github.stephenjoy98.common.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.rememberHaptic
 import androidx.compose.foundation.layout.Arrangement
