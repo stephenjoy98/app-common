@@ -39,3 +39,9 @@ change reaches every app. README.md explains the contents and how apps include i
   `ProvideSnow { }` inside their theme and `winterTile()` in Settings → Look; without it `snowCap` and `Snowfall` draw
   nothing, so adding the package changed no other app. Flakes are placed from the frame clock alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
+- **Changelog + short What's new (owner, 2026-12-22: "make the changelog shorter / condensed on the first sheet when
+  app update is completed. Add the winter theme, and changes to changelog in app-common")**: `changelog/` holds the
+  parser every app had its own copy of (`Changelog`, `Release`, `SemVer`) plus `ReleaseNotes` and `WhatsNewSheet`
+  (mockup approved in Waypoint, `docs/design/whats-new-short-mockup.png`). Section icons: Added `ic_add_circle`,
+  Fixed `ic_build`, Removed `ic_remove_circle`, else `ic_autorenew`. Apps switch by deleting `data/Changelog.kt` and
+  importing `io.github.stephenjoy98.common.changelog.*` (Waypoint 1.19.0 did).
