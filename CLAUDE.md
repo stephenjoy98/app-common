@@ -49,3 +49,8 @@ change reaches every app. README.md explains the contents and how apps include i
   (mockup approved in Waypoint, `docs/design/whats-new-short-mockup.png`). Section icons: Added `ic_add_circle`,
   Fixed `ic_build`, Removed `ic_remove_circle`, else `ic_autorenew`. Apps switch by deleting `data/Changelog.kt` and
   importing `io.github.stephenjoy98.common.changelog.*` (Waypoint 1.19.0 did).
+- **Settings as a tree, later, in every app (user, 2026-12-22: "add this settings layout in app-common later (in a tree
+  structure) so that all apps have the settings section in order").** One short page of sections, each opening its own
+  page: the account first as in the Pixel's settings (Backup and Devices inside it), "Look and feel" second, the app's
+  own sections in the middle, Updates and About last. Not started: Pulse builds it first (its
+  `docs/design/settings-mockup.png`), then it moves here with the order fixed by the shared code, not by each app.
