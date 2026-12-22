@@ -6,6 +6,7 @@ package io.github.stephenjoy98.common.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.rememberHaptic
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +127,7 @@ fun tileSubtitleColor(): Color =
 /**
  * A settings row for use inside a tile: icon, title (with a NEW badge when [new]), optional subtitle, and a switch
  * or a click. With [checked] the whole row toggles, so the switch never needs its own precise tap. [dot] shows a
- * red dot for something waiting (e.g. an update).
+ * red dot for something waiting (e.g. an update), [chevron] an arrow at the end for a row that opens its own page.
  */
 @Composable
 fun SettingRow(
@@ -139,6 +140,7 @@ fun SettingRow(
     onClick: (() -> Unit)? = null,
     dot: Boolean = false,
     new: Boolean = false,
+    chevron: Boolean = false,
 ) {
     // Every row buzzes: a switch on or off, a click a light tap (see haptics/Haptics).
     val haptic = rememberHaptic()
@@ -166,6 +168,7 @@ fun SettingRow(
         }
         if (dot) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
         if (checked != null) Switch(checked = checked, onCheckedChange = toggle, enabled = enabled)
+        if (chevron) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = sub, modifier = Modifier.padding(start = 8.dp).size(20.dp))
     }
 }
 

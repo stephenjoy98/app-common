@@ -39,12 +39,21 @@ change reaches every app. README.md explains the contents and how apps include i
   `ProvideSnow { }` inside their theme and `winterTile()` in Settings → Look; without it `snowCap` and `Snowfall` draw
   nothing, so adding the package changed no other app. Flakes are placed from the frame clock alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
+- **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
+  in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
+  orientation, no sizes taken from one phone's screen, and pages that keep their state when the window changes size. The
+  shared parts (window size, two panes, dock or rail) then belong here, so every app gets them.
 - **Changelog + short What's new (owner, 2026-12-22: "make the changelog shorter / condensed on the first sheet when
   app update is completed. Add the winter theme, and changes to changelog in app-common")**: `changelog/` holds the
   parser every app had its own copy of (`Changelog`, `Release`, `SemVer`) plus `ReleaseNotes` and `WhatsNewSheet`
   (mockup approved in Waypoint, `docs/design/whats-new-short-mockup.png`). Section icons: Added `ic_add_circle`,
   Fixed `ic_build`, Removed `ic_remove_circle`, else `ic_autorenew`. Apps switch by deleting `data/Changelog.kt` and
   importing `io.github.stephenjoy98.common.changelog.*` (Waypoint 1.19.0 did).
+- **Settings as a tree, later, in every app (user, 2026-12-22: "add this settings layout in app-common later (in a tree
+  structure) so that all apps have the settings section in order").** One short page of sections, each opening its own
+  page: the account first as in the Pixel's settings (Backup and Devices inside it), "Look and feel" second, the app's
+  own sections in the middle, Updates and About last. Not started: Pulse builds it first (its
+  `docs/design/settings-mockup.png`), then it moves here with the order fixed by the shared code, not by each app.
 - **The dock (owner, 2026-12-22: "Move the dock to app-common ... the home button on the left hand side, the settings
   on the right. Keep these features same and all the apps and rest of the things let the individual apps decide",
   mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: `ui/AppDock.kt`, from Waypoint's
