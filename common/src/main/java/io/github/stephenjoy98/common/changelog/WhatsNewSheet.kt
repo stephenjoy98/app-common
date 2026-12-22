@@ -87,7 +87,9 @@ private fun sectionIcon(title: String) = when (title.lowercase()) {
 fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
     var full by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().verticalScroll(rememberScrollState())) {
+        // The notes scroll; the buttons stay under them, in sight however long All the notes is.
+        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
+          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_celebration), null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(14.dp))
@@ -104,7 +106,8 @@ fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
                     if (all) releases.forEach { ReleaseNotes(it) } else ShortNotes(releases)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = tapped { full = !full }, modifier = Modifier.weight(1f).height(48.dp)) {
                     Text(if (full) "Just the gist" else "All the notes")
                 }
