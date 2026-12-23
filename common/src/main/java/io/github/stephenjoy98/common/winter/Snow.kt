@@ -2,8 +2,8 @@ package io.github.stephenjoy98.common.winter
 
 // The winter theme (approved from a mockup, 2026-12-20, after a video the user sent): snow falls slowly over the
 // pages and a little settles on the top of each card, chip and button. On by itself from December to February, with
-// a Winter switch in Settings → Look. Apps opt in with ProvideSnow { } and winterTile(); nothing changes in an app
-// that doesn't.
+// a Winter switch in Settings → Look and feel. In every app since 2026-12-23 (user): AppTheme provides it and lookTiles
+// has the switch; an app only has to put Snowfall over its pages.
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -52,7 +52,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * The Winter setting, kept in app-common's own preferences like the Vibration one. Until the person switches it,
+ * The Winter setting, kept in app-common's own preferences. Until the person switches it,
  * it follows the season: on from December to February.
  */
 object Snow {
@@ -91,7 +91,7 @@ object Snow {
 /** True where it snows: [snowCap] and [Snowfall] draw nothing without it. Provided by [ProvideSnow]. */
 val LocalSnow = compositionLocalOf { false }
 
-/** Lets it snow in [content] when the Winter setting is on. Put it inside the app's theme. */
+/** Lets it snow in [content] when the Winter setting is on. `AppTheme` does this for every app. */
 @Composable
 fun ProvideSnow(content: @Composable () -> Unit) {
     Snow.init(LocalContext.current)

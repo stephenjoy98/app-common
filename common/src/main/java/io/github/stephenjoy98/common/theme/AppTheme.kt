@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.stephenjoy98.common.winter.ProvideSnow
 
 /** The default dark scheme of every app: neutral near-black with a near-white accent, no brand colour. */
 val NeutralDarkColors = darkColorScheme(
@@ -190,7 +191,8 @@ fun AppTheme(
             colorScheme = scheme,
             shapes = if (expressive) expressiveShapes else Shapes(),
             typography = if (expressive) expressiveTypography else baseTypography,
-            content = content,
+            // The winter theme, in every app: snow on the cards, and falling where the app has a Snowfall.
+            content = { ProvideSnow(content) },
         )
     }
 }
