@@ -82,7 +82,8 @@ fun SettingsTree(
         for (group in own) SettingsGroup(null, content = group)
         SettingsGroup(null) {
             section(
-                R.drawable.ic_system_update, "Updates", "Version $version · ${updateStatus.replaceFirstChar(Char::lowercase)}",
+                // "Couldn't check for updates: <the network's own words>": the reason is on the Updates page.
+                R.drawable.ic_system_update, "Updates", "Version $version · ${updateStatus.substringBefore(": ").replaceFirstChar(Char::lowercase)}",
                 dot = updateWaiting, onOpen = onUpdates,
             )
             section(R.drawable.ic_info, "About $appName", "Features, changelog, more apps", dot = aboutWaiting, onOpen = onAbout)
