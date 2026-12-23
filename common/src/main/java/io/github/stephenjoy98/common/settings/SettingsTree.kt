@@ -63,7 +63,8 @@ fun SettingsGroupScope.section(
  * 4. Updates and About, last.
  *
  * Put it in a page that scrolls. The app keeps its own page stack: each callback opens a page, and Back from it returns
- * here. [updateStatus] is a short line such as "Up to date", [updateWaiting] shows a dot for a version to install.
+ * here. [updateStatus] is a short line such as "Up to date", [updateWaiting] shows a dot for a version to install, and
+ * [aboutWaiting] one for something new behind About, such as an unread changelog.
  */
 @Composable
 fun SettingsTree(
@@ -71,6 +72,7 @@ fun SettingsTree(
     onLook: () -> Unit, onUpdates: () -> Unit, onAbout: () -> Unit,
     modifier: Modifier = Modifier,
     account: (@Composable () -> Unit)? = null,
+    aboutWaiting: Boolean = false,
     middle: SettingsTreeScope.() -> Unit = {},
 ) {
     val own = SettingsTreeScope().apply(middle).groups
@@ -80,10 +82,11 @@ fun SettingsTree(
         for (group in own) SettingsGroup(null, content = group)
         SettingsGroup(null) {
             section(
-                R.drawable.ic_system_update, "Updates", "Version $version · ${updateStatus.replaceFirstChar(Char::lowercase)}",
+                // "Couldn't check for updates: <the network's own words>": the reason is on the Updates page.
+                R.drawable.ic_system_update, "Updates", "Version $version · ${updateStatus.substringBefore(": ").replaceFirstChar(Char::lowercase)}",
                 dot = updateWaiting, onOpen = onUpdates,
             )
-            section(R.drawable.ic_info, "About $appName", "Features, changelog, more apps", onOpen = onAbout)
+            section(R.drawable.ic_info, "About $appName", "Features, changelog, more apps", dot = aboutWaiting, onOpen = onAbout)
         }
     }
 }
