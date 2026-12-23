@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
 import io.github.stephenjoy98.common.haptics.tapped
-import io.github.stephenjoy98.common.haptics.vibrationTile
 import io.github.stephenjoy98.common.theme.dynamicColorSupported
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.winter.winterTile
@@ -78,7 +77,7 @@ fun SettingsTree(
     val own = SettingsTreeScope().apply(middle).groups
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (account != null) SettingsGroup(null) { tile(content = account) }
-        SettingsGroup(null) { section(R.drawable.ic_palette, "Look and feel", "Theme, colours, vibration", onOpen = onLook) }
+        SettingsGroup(null) { section(R.drawable.ic_palette, "Look and feel", "Theme, colours, winter", onOpen = onLook) }
         for (group in own) SettingsGroup(null, content = group)
         SettingsGroup(null) {
             section(
@@ -140,13 +139,12 @@ enum class ThemeOption(internal val label: String) { LIGHT("Light"), DARK("Dark"
 
 /**
  * All the tiles of the Look and feel page, the same in every app. Theme, wallpaper colours and expressive are kept by the
- * app; vibration and winter by app-common. [winter] only for an app that draws the snow (`ProvideSnow`).
+ * app; winter by app-common.
  */
 fun SettingsGroupScope.lookTiles(
     theme: ThemeOption, onTheme: (ThemeOption) -> Unit,
     wallpaperColours: Boolean, onWallpaperColours: (Boolean) -> Unit,
     expressive: Boolean, onExpressive: (Boolean) -> Unit,
-    winter: Boolean = false,
 ) {
     tile {
         Column(Modifier.padding(16.dp)) {
@@ -160,7 +158,6 @@ fun SettingsGroupScope.lookTiles(
             checked = wallpaperColours && dynamicColorSupported, enabled = dynamicColorSupported, onChecked = onWallpaperColours,
         )
     }
-    if (winter) winterTile()
+    winterTile()
     tile { SettingRow(R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes and livelier motion", checked = expressive, onChecked = onExpressive) }
-    vibrationTile()
 }

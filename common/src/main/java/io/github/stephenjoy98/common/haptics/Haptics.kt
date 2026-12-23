@@ -1,7 +1,6 @@
 package io.github.stephenjoy98.common.haptics
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.provider.Settings
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -12,9 +11,6 @@ import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import top.ltfan.multihaptic.HapticEffect
 import top.ltfan.multihaptic.getVibrator
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,48 +57,17 @@ enum class Haptic {
  * (`VibrationEffect.Composition`, Android 11+) where it has them, else envelopes (Android 16), else waveforms with
  * strength control, else plain on/off buzzes, so every phone gets a version of each pattern.
  *
- * Nothing plays when the person turned it off ([enabled], the Vibration row in each app's Settings) or the phone's
- * touch feedback is off. The setting is kept in app-common's own preferences, so apps needn't store it.
+ * Nothing plays when the phone's touch feedback is off. There's no switch of the apps' own (user, 2026-12-23: removed), so
+ * someone who had turned vibration off in an app feels it again, unless the phone's is off.
  */
 object Haptics {
-    private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
     private var vibrator: MultiVibrator? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Whether the app buzzes at all (Settings → Vibration). Compose state: reading it in composition follows it. */
-    var enabled by mutableStateOf(true)
-        private set
-    /** Whether the Vibration row has been switched once, which retires its NEW badge. */
-    var tried by mutableStateOf(true)
-        private set
-
-    /** Reads the setting. Called on first use; call it from `Application.onCreate` to have it ready earlier. */
-    @Synchronized
+    /** Lets [play] work without a context. Called on first use; call it from `Application.onCreate` to have it earlier. */
     fun init(context: Context) {
-        if (prefs != null) return
         appContext = context.applicationContext
-        val p = context.applicationContext.getSharedPreferences("app_common_haptics", Context.MODE_PRIVATE)
-        prefs = p
-        enabled = p.getBoolean("enabled", true)
-        tried = p.getBoolean("tried", false)
-    }
-
-    /** Switches vibration on or off; this also retires the NEW badge. */
-    fun setEnabled(context: Context, on: Boolean) {
-        init(context)
-        enabled = on
-        tried = true
-        prefs?.edit()?.putBoolean("enabled", on)?.putBoolean("tried", true)?.apply()
-    }
-
-    /** For an app that kept its own setting before: carries it over once, then the app can forget its copy. */
-    fun migrate(context: Context, enabled: Boolean, tried: Boolean) {
-        init(context)
-        if (prefs?.contains("enabled") == true) return
-        this.enabled = enabled
-        this.tried = tried
-        prefs?.edit()?.putBoolean("enabled", enabled)?.putBoolean("tried", tried)?.apply()
     }
 
     // Firm (user, 2026-12-15: "slightly increase the intensity", then "increase the vibration intensity"): every
@@ -154,10 +119,9 @@ object Haptics {
         appContext?.let { play(it, h) }
     }
 
-    /** Plays [h], unless vibration or the phone's touch feedback is off. Safe to call from anywhere. */
+    /** Plays [h], unless the phone's touch feedback is off. Safe to call from anywhere. */
     fun play(context: Context, h: Haptic) {
         init(context)
-        if (!enabled) return
         if (Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
         runCatching { vibrator(context).vibrate(effects.getValue(h)) }
     }
@@ -172,7 +136,6 @@ object Haptics {
  */
 fun Haptics.progress(context: Context, fraction: Float) {
     init(context)
-    if (!enabled) return
     if (Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
     val s = (0.35f + 0.65f * fraction.coerceIn(0f, 1f))
     runCatching { vibrator(context).vibrate(HapticEffect { tick { scale = s } }) }
@@ -220,7 +183,6 @@ fun View.haptic(h: Haptic) = Haptics.play(context, h)
 @Composable
 fun rememberHaptic(): (Haptic) -> Unit {
     val view = LocalView.current
-    // Reading the setting here too means a NEW badge or switch that reads Haptics' state shows the saved value.
     return remember(view) {
         Haptics.init(view.context)
         val play: (Haptic) -> Unit = { h -> view.haptic(h) }

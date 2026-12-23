@@ -26,7 +26,8 @@ change reaches every app. README.md explains the contents and how apps include i
   ON/OFF (switches, ticks; OFF is two ticks, the second softer, since a low tick wasn't felt), LONG_PRESS, CONFIRM (saved, backed up, imported), WARNING (a "can't be undone" dialog
   appears), REJECT (failed, deleted, reset), DONE (a milestone). multihaptic 0.2.2 (MIT) plays them with fallbacks.
   `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
-  must not wrap those clicks again. Every app's Settings has `SettingsGroup("Feel") { vibrationTile() }`.
+  must not wrap those clicks again. **No Vibration switch** (user, 2026-12-23: "Remove the vibration
+  buttons"): the apps always buzz, unless the phone's own touch feedback is off.
 - **Progress haptics (user, 2026-12-18: "whenever there is a progress bar on screen, provide a haptic feedback. If
   the progress bar is indeterminate provide a ticking feedback")**: next to every progress indicator that shows
   something happening (a download, a backup, an import; not bars that show counts, like "12 of 50 found"), put
@@ -35,9 +36,9 @@ change reaches every app. README.md explains the contents and how apps include i
   its prompt appears (an update); REFRESHED when new data arrived in the background and the page now shows it.
   The apps list does both for app installs.
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
-- **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. Apps opt in with
-  `ProvideSnow { }` inside their theme and `winterTile()` in Settings → Look; without it `snowCap` and `Snowfall` draw
-  nothing, so adding the package changed no other app. Flakes are placed from the frame clock alone (no per-canvas
+- **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. In every app since
+  2026-12-23 (user: "add the winter theme in app-common too"): `AppTheme` has `ProvideSnow`, `lookTiles` the switch; an
+  app only puts `Snowfall()` over its pages. Flakes are placed from the frame clock alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
 - **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
@@ -58,6 +59,11 @@ change reaches every app. README.md explains the contents and how apps include i
   tree as you suggested, have the same sequence, settings names and icons" (user, 2026-12-23): the other six apps, as drawn
   in `docs/design/settings-tree-1.png` and `-2.png` (`mock_tree.py`). `settings/AccountParts.kt` has what the account's row
   and page share. A new setting goes inside a section's page, never on the first one.
+- **The account's page and Backup, the same in every app (user, 2026-12-23: "Make the accounts page standardized in this
+  format and the backup page standardized too", with Pulse's account page and Location Ticker's Backup)**:
+  `settings/BackupParts.kt`, mockup `docs/design/account-and-backup.png` (`mock_account.py`), approved. `AccountPage` and
+  `BackupPage` hold the layout and the words; the app passes values and does the work. Location Ticker, Waypoint,
+  Cookbook Recipes and Pulse use them. The frequencies, the storage colours and Firebase's free 1 GB are fixed there.
 - **The dock (owner, 2026-12-22: "Move the dock to app-common ... the home button on the left hand side, the settings
   on the right. Keep these features same and all the apps and rest of the things let the individual apps decide",
   mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: `ui/AppDock.kt`, from Waypoint's
