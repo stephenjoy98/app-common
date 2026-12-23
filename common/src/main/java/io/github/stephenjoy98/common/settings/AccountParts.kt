@@ -7,6 +7,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -150,4 +151,11 @@ private fun Context.activity(): Activity? {
         context = context.baseContext
     }
     return null
+}
+
+/** The Backup row's line on the account's page: when the last one was ([last] in milliseconds, 0 for never). */
+fun backupStatus(last: Long): String = when {
+    last == 0L -> "Not backed up yet"
+    System.currentTimeMillis() - last < DateUtils.MINUTE_IN_MILLIS -> "Last backup just now"
+    else -> "Last backup " + DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar(Char::lowercase)
 }
