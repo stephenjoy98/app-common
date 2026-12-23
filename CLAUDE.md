@@ -54,10 +54,14 @@ change reaches every app. README.md explains the contents and how apps include i
   `settings/SettingsTree.kt`, moved from Pulse (its `docs/design/settings-mockup.png`, approved). One short page of
   sections, each opening its own page, plain grey icons, no headings. Fixed here: the account first as in the Pixel's
   settings (Backup and Devices inside it), "Look and feel" second (`lookTiles`), the app's own sections in the middle,
-  Updates and About last. The app keeps its page stack. **Only Pulse uses it so far**; the others change visibly, so each
-  needs a mockup first.
+  Updates and About last. The app keeps its page stack. Then "Build the settings
+  tree as you suggested, have the same sequence, settings names and icons" (user, 2026-12-23): the other six apps, as drawn
+  in `docs/design/settings-tree-1.png` and `-2.png` (`mock_tree.py`). `settings/AccountParts.kt` has what the account's row
+  and page share. A new setting goes inside a section's page, never on the first one.
 - **The dock (owner, 2026-12-22: "Move the dock to app-common ... the home button on the left hand side, the settings
   on the right. Keep these features same and all the apps and rest of the things let the individual apps decide",
   mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: `ui/AppDock.kt`, from Waypoint's
   FloatingDock. Fixed: home first, Settings last, same pill/springs/haptics/snow, 88 dp tabs. Each app: the middle
   tabs, round `DockButton`s beside it, and what its pages do. The top bar's gear goes once Settings is in the dock.
+- **Saved gradients (user, 2026-12-23: "Use orange and keep these gradients saved")**: `theme/Gradients.kt`, six one-colour
+  gradients from few to many, dark and light. Pulse's hourly report is orange, its keyboard teal. Keep the unused ones.
