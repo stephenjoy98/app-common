@@ -228,7 +228,9 @@ fun BackupPage(
         if (signedIn) {
             Text(
                 "Backing up to ${email?.ifBlank { null } ?: "your Google account"}. Only you can see your backup.",
-                style = MaterialTheme.typography.bodyMedium, color = grey, modifier = Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.bodyMedium, color = grey,
+                // Room for the snow on the card below.
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
             PageCard("Backup") {
                 Text(listOfNotNull(backupStatus(LocalContext.current, last), held.takeIf { last > 0 }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = grey)
