@@ -35,6 +35,8 @@ change reaches every app. README.md explains the contents and how apps include i
   for a spinner (a faint tick every 800 ms while it shows). READY when something downloaded by itself is ready and
   its prompt appears (an update); REFRESHED when new data arrived in the background and the page now shows it.
   The apps list does both for app installs.
+  `ui/WavyProgress.kt` `WavyCircularProgress(progress)` (2026-12-24, Toolkit's Video splitter): M3 expressive wavy ring;
+  material3 1.4.0 has no public one. `ProgressHaptics(fraction, steps = 100)` gives a tick each 1%.
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
 - **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. In every app since
   2026-12-23 (user: "add the winter theme in app-common too"): `AppTheme` has `ProvideSnow`, `lookTiles` the switch; an
