@@ -1,0 +1,88 @@
+# Fast CI for the apps
+
+Every app (Location Ticker, Mycopi, Toolkit, Cookbook Recipes, Waypoint, Pulse…) builds, tests and smoke-tests itself
+on GitHub Actions. To keep a push-to-result loop short, split the work into jobs that run **at the same time**,
+not one after another. Toolkit's `.github/workflows/android.yml` (0.10.0) is the model: copy it and rename.
+
+## The layout
+
+```
+push ─┬─ build        assembleDebug assembleRelease, uploads the APKs          ~2 min
+      ├─ unit-tests   testDebugUnitTest (own Gradle run, beside build)          ~2 min
+      │
+      ├─ emulator (suite A) ┐  each needs: build, one emulator per suite,
+      ├─ emulator (suite B) ├─ matrix with fail-fast: false                     ~as long as the slowest suite
+      ├─ emulator (suite C) ┘
+      │
+      ├─ screenshots  needs: emulator, if: always(); merges every suite's       ~20 s
+      │               results into one commit on ci-screenshots
+      └─ publish      main only, needs: build + unit-tests; beta or stable release
+```
+
+Rules:
+
+1. **Unit tests never run inside the build job.** They get their own job so they add no time. `publish` waits for
+   both, so a red test still stops a release.
+2. **The emulator smoke test is cut into suites**, each a bash function in `tools/emulator-smoke.sh`, picked by a
+   4th argument: `tools/emulator-smoke.sh <apk> <version> <out dir> <suite>` (`all` runs every suite, for local
+   use). Each suite installs the APK itself and starts from the home screen (`open_home`), so it never depends on
+   another suite having run. Data a suite needs (shared links, a test video, preset prefs) is set up inside it.
+3. **Balance the suites**: an emulator takes ~2 min to boot, so a suite shorter than ~2 min isn't worth its own job;
+   aim for 3–5 min each. When a suite grows past ~6 min, split it. A new tool or screen gets taps in the suite it
+   belongs to, or a new suite added to the matrix.
+4. **Screenshot names never clash between suites** (number ranges per suite, e.g. links 00–16, app 17–29 and 90–99,
+   video 30–49), so the `screenshots` job can copy every PNG into one folder. It joins the suites' `steps.txt` with a
+   `===== suite =====` header each and renames `logcat.txt`, `crash.txt`, `run.mp4` to `<name>-<suite>.<ext>`.
+5. **Only one job pushes ci-screenshots** (the `screenshots` job), so parallel suites don't force-push over each other.
+6. **The emulator runs on work branches only** (`if: github.ref != 'refs/heads/main'`): a merge to main brings code
+   its pull request already checked, so main only builds, tests and publishes.
+7. A flaky emulator download gets one second try inside the same job (`continue-on-error` + a step that runs on
+   failure). Never more, and never skip a suite to get green.
+
+## Matrix job, the part to copy
+
+```yaml
+  emulator:
+    needs: build
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [links, app, video]
+    name: emulator (${{ matrix.suite }})
+    steps:
+      # checkout (submodules: recursive), download the APK artifact, enable KVM, then
+      # reactivecircus/android-emulator-runner@v2 with
+      #   script: bash tools/emulator-smoke.sh "$(find apk -name app-debug.apk | head -n1)" "<version>" emulator-output ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-<version>-${{ matrix.suite }}
+          path: emulator-output
+```
+
+The `screenshots` job downloads `pattern: emulator-<version>-*` into `suites/` (one folder per artifact) and takes
+the suite name from the end of each folder name.
+
+## Script shape
+
+```bash
+SUITE=${4:-all}
+# helpers: note, shot, tap, tap_scrolling, back, open_home …
+suite_links() { …; open_home; shot 01-home 4; … }
+suite_app()   { open_home; … }
+suite_video() { … }
+case "$SUITE" in
+    links) suite_links ;;  app) suite_app ;;  video) suite_video ;;
+    all) suite_links; suite_app; suite_video ;;
+    *) note "Unknown suite: $SUITE"; exit 2 ;;
+esac
+# then: stop the recording, pull logs, fail only on a crash
+```
+
+## Locally
+
+- Build and unit tests together: `./gradlew --no-daemon -q assembleDebug testDebugUnitTest`.
+- There's no emulator in Claude's cloud container (no KVM): push, then read the `ci-screenshots` branch.
