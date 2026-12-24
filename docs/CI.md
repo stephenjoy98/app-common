@@ -7,7 +7,7 @@ not one after another. Toolkit's `.github/workflows/android.yml` (0.10.0) is the
 ## The layout
 
 ```
-push ─┬─ build        assembleDebug assembleRelease, uploads the APKs          ~2 min
+push ─┬─ build        assembleDebug (+ assembleRelease on main), uploads the APKs ~2 min
       ├─ unit-tests   testDebugUnitTest (own Gradle run, beside build)          ~2 min
       │
       ├─ emulator (suite A) ┐  each needs: build, one emulator per suite,
@@ -39,12 +39,45 @@ Rules:
 7. A flaky emulator download gets one second try inside the same job (`continue-on-error` + a step that runs on
    failure). Never more, and never skip a suite to get green.
 
+## Six more speed-ups (tried on Toolkit, 2026-12-24; in every app since)
+
+8. **A cached emulator snapshot.** `actions/cache` keeps `~/.android/avd/*` and `~/.android/adb*` under a key like
+   `avd-34-google_apis-x86_64-pixel_6-v1` (per API level when the matrix has several). On a cache miss one step boots
+   the emulator with `force-avd-creation: false`, `disable-animations: false` and `script: echo` to save it; the
+   test steps then use `force-avd-creation: false` and `-no-snapshot-save`, so every suite resumes the same booted
+   emulator in seconds. Bump the key's last part to make a fresh one. Toolkit's video suite: 18 min cold → under 5.
+   A suite now starts on a **fresh install**: make anything the app would have made first (e.g. `run-as <pkg> mkdir -p
+   files` before copying a test file in; skipping that once sent the video suite to an empty picker).
+9. **Gradle caches** in `gradle.properties`: `org.gradle.caching=true`, `org.gradle.configuration-cache=true`,
+   `org.gradle.parallel=true` (Toolkit's clean rebuild 54 s → 8 s locally). Every app's build passed with them on.
+10. **Branches build only the debug APK**: `RELEASE: ${{ github.ref == 'refs/heads/main' && 'assembleRelease' || '' }}`
+    and `./gradlew assembleDebug $RELEASE`; `publish` finds the APKs with `find apk -name app-release.apk`.
+11. **Docs-only pushes skip the emulator**: `build` checks out with `fetch-depth: 0`, a "What changed" step diffs
+    `github.event.before..GITHUB_SHA` and sets the output `app_changed=false` when every file matches
+    `\.md$|^docs/|^server/` and none is `CHANGELOG.md` (bundled as What's new); a new branch or a manual run counts as
+    changed. `emulator` and `screenshots` add `&& needs.build.outputs.app_changed == 'true'`. Toolkit: 2 min 18 s.
+12. **A newer push cancels the older run** on a work branch, never on main (each main run publishes):
+    ```yaml
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    ```
+13. **Quicker taps**: one UI dump per look (check that same tree for a "not responding" dialog instead of dumping
+    twice), `shot` waits 2 s and `back` 1 s by default; pass a longer wait where a screen needs it.
+
+Results on the first runs (old single emulator → suites): Toolkit 12 → 8 min (with a new 5-minute video suite),
+Mycopi 15 → 8, Location Ticker 16 → 9½, Waypoint 18 → 11, Cookbook Recipes 9 → 7, before the snapshot cache was warm.
+
+Maven Central sometimes answers 404 for files it has (seen 2026-12-24, on CI and locally; curl got 200, 404, 200 for
+one jar). Re-run the failed job; locally, Gradle remembers the 404s, so read through Google's mirror
+(`https://maven-central.storage-download.googleapis.com/maven2/`) with an init script and `--refresh-dependencies`.
+
 ## Matrix job, the part to copy
 
 ```yaml
   emulator:
     needs: build
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && needs.build.outputs.app_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -53,8 +86,8 @@ Rules:
         suite: [links, app, video]
     name: emulator (${{ matrix.suite }})
     steps:
-      # checkout (submodules: recursive), download the APK artifact, enable KVM, then
-      # reactivecircus/android-emulator-runner@v2 with
+      # checkout (submodules: recursive), download the APK artifact, enable KVM, the snapshot cache (8), then
+      # reactivecircus/android-emulator-runner@v2 with force-avd-creation: false, -no-snapshot-save and
       #   script: bash tools/emulator-smoke.sh "$(find apk -name app-debug.apk | head -n1)" "<version>" emulator-output ${{ matrix.suite }}
       - uses: actions/upload-artifact@v4
         if: always()
