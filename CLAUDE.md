@@ -20,6 +20,12 @@ change reaches every app. README.md explains the contents and how apps include i
   each app, build it, bump its version + CHANGELOG if visible. UI changes need an approved mockup first.
 - heat-map passes its own orange `lightScheme` to `AppTheme` (its light theme was orange before app-common); every
   other app uses the neutral schemes.
+- **Progress in chat (user, 2026-12-24: "Show me the progress bar on every update and how long it will take when CI
+  finishes; add this too")**: every progress update to the user, for any app, starts with a 16-block bar, the percentage
+  and the time left, e.g. `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~08:31 UTC)`, then one line per job
+  (✓ done, … running, ✗ failed). While CI runs, get it from `python3 -I app-common/tools/ci_progress.py <owner/repo>
+  <sha or branch>` (time left = the median of recent successful work-branch runs). For local work (a build, a
+  feature) estimate the share done yourself and still show the bar.
 - **Fast CI in every app (user, 2026-12-24: "break down tests into smaller chunks and run in parallel", "add these to
   app-common as instructions")**: follow [docs/CI.md](docs/CI.md): `build` ‖ `unit-tests` ‖ the emulator smoke test as a
   matrix of suites (one emulator each, `emulator-smoke.sh <apk> <version> <out> <suite>`), one `screenshots` job that
