@@ -82,6 +82,18 @@ esac
 # then: stop the recording, pull logs, fail only on a crash
 ```
 
+## Progress in chat
+
+Every progress update starts with a bar and the time left (the owner's rule, in CLAUDE.md):
+
+```
+$ python3 -I app-common/tools/ci_progress.py stephenjoy98/toolkit claude/my-branch
+▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱ 51% · about 6 min left (done ~08:33 UTC)
+  ✓ build 2m01s · … emulator (app) 3m53s · … emulator (links) 3m54s · … emulator (video) 3m53s · ✓ unit-tests 1m18s
+```
+
+The expected length is the median of the repository's last successful work-branch runs, so it learns as CI gets faster.
+
 ## Locally
 
 - Build and unit tests together: `./gradlew --no-daemon -q assembleDebug testDebugUnitTest`.
