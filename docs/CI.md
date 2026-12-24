@@ -45,7 +45,8 @@ Rules:
    `avd-34-google_apis-x86_64-pixel_6-v1` (per API level when the matrix has several). On a cache miss one step boots
    the emulator with `force-avd-creation: false`, `disable-animations: false` and `script: echo` to save it; the
    test steps then use `force-avd-creation: false` and `-no-snapshot-save`, so every suite resumes the same booted
-   emulator in seconds. Bump the key's last part to make a fresh one. Toolkit's video suite: 18 min cold → under 5.
+   emulator in seconds. Bump the key's last part to make a fresh one. Give the snapshot step `timeout-minutes: 10` and
+   `continue-on-error: true`: an Android 16 emulator once hung there for 25 minutes; the test step then boots cold. Toolkit's video suite: 18 min cold → under 5.
    A suite now starts on a **fresh install**: make anything the app would have made first (e.g. `run-as <pkg> mkdir -p
    files` before copying a test file in; skipping that once sent the video suite to an empty picker).
 9. **Gradle caches** in `gradle.properties`: `org.gradle.caching=true`, `org.gradle.configuration-cache=true`,
