@@ -99,4 +99,4 @@ License with attribution (THIRD_PARTY_NOTICES.md).
 
 ## Fast CI
 
-How every app splits its GitHub Actions work into parallel jobs (build, unit tests, emulator suites): [docs/CI.md](docs/CI.md).
+How every app splits its GitHub Actions work into parallel jobs (build, unit tests, emulator suites) and keeps it quick (cached emulator snapshot, Gradle caches, docs-only pushes skip the emulator): [docs/CI.md](docs/CI.md).

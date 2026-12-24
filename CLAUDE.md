@@ -30,7 +30,10 @@ change reaches every app. README.md explains the contents and how apps include i
   app-common as instructions")**: follow [docs/CI.md](docs/CI.md): `build` ‖ `unit-tests` ‖ the emulator smoke test as a
   matrix of suites (one emulator each, `emulator-smoke.sh <apk> <version> <out> <suite>`), one `screenshots` job that
   merges them onto ci-screenshots, `publish` on main after build + unit-tests. Toolkit's workflow (0.10.0) is the model.
-  New apps start this way; move an older app over when its CI is next touched.
+  Plus the six speed-ups (user: "Try all six and, if it works, add them too"): cached emulator snapshot, Gradle build
+  and configuration caches, debug-only builds on branches, docs-only pushes skip the emulator, newer pushes cancel
+  older branch runs, one UI dump per tap. Every app has them since 2026-12-24 (user: "Apply the same CI setup to all
+  other apps and all chats in the future"); new apps start this way.
 - **Haptics engine (user, 2026-12-15: "Add the haptics engine to app-common and build all apps with the haptics.
   Different type of actions must have different haptic feel to it.")**: `haptics/Haptics.kt`, moved from Waypoint.
   Pick the kind by what an action means: TAP (buttons, rows, links, tiles), SELECT (tabs, chips, segments, radios),
