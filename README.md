@@ -96,3 +96,7 @@ before code.
 
 GPL-3.0-or-later (see LICENSE and NOTICE). Material icons Apache-2.0; JoyPixels flag under the JoyPixels Free
 License with attribution (THIRD_PARTY_NOTICES.md).
+
+## Fast CI
+
+How every app splits its GitHub Actions work into parallel jobs (build, unit tests, emulator suites): [docs/CI.md](docs/CI.md).
