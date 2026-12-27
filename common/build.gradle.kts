@@ -43,4 +43,5 @@ dependencies {
     // The haptics engine (haptics/): vibration patterns with fallbacks for every phone. 0.2.2 is the last release
     // built with the apps' Kotlin 2.2.21; 0.3 needs Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12.
     implementation("top.ltfan.multihaptic:multihaptic-core:0.2.2")
+    testImplementation("junit:junit:4.13.2")
 }

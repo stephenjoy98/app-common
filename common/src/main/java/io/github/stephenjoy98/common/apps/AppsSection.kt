@@ -141,7 +141,11 @@ private fun AppTile(app: CatalogApp, onClick: () -> Unit, onLongClick: () -> Uni
 @Composable
 private fun AppIcon(app: CatalogApp, size: Dp) {
     val context = LocalContext.current
-    val icon by produceState<Bitmap?>(null, app.iconUrl) { value = AppCatalog.icon(context, app) }
+    // The saved icon straight away, then the new one if it changed since.
+    val icon by produceState<Bitmap?>(null, app.iconUrl) {
+        value = AppCatalog.icon(context, app)
+        AppCatalog.newerIcon(context, app)?.let { value = it }
+    }
     val shape = RoundedCornerShape(size * 0.28f)
     val bmp = icon
     if (bmp != null) {

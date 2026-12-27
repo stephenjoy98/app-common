@@ -18,6 +18,8 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -115,15 +117,26 @@ object AppCatalog {
         return runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 
-    /** The app's icon: from the file cache, else downloaded (weekly), else the copy bundled in the APK. */
+    /** Only one icon is fetched at a time: a tile and the details sheet can ask for the same one together. */
+    private val iconLock = Mutex()
+
+    private fun iconFile(context: Context, app: CatalogApp) =
+        File(File(context.cacheDir, "app-icons").apply { mkdirs() }, app.id + ".png")
+
+    /** The app's icon as this phone has it: the last one downloaded, else the copy bundled in the APK. */
     suspend fun icon(context: Context, app: CatalogApp): Bitmap? = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "app-icons").apply { mkdirs() }
-        val file = File(dir, app.id + ".png")
-        if (!file.exists() || System.currentTimeMillis() - file.lastModified() > ICON_MAX_AGE_MS) {
-            runCatching { download(app.iconUrl, file) { } }.onFailure { Log.w(TAG, "icon ${app.id}", it) }
-        }
-        runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull()
+        BitmapFactory.decodeFile(iconFile(context, app).path)
             ?: app.iconAsset?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
+    }
+
+    /** Asks GitHub whether the app's icon changed. Returns the new one, or null if it's the same or can't be reached. */
+    suspend fun newerIcon(context: Context, app: CatalogApp): Bitmap? = withContext(Dispatchers.IO) {
+        iconLock.withLock {
+            val file = iconFile(context, app)
+            val icon = IconFile(file)
+            val changed = runCatching { icon.update(app.iconUrl) }.onFailure { Log.w(TAG, "icon ${app.id}", it) }.getOrDefault(false)
+            if (!changed) null else BitmapFactory.decodeFile(file.path).also { if (it == null) icon.delete() }
+        }
     }
 
     /** The newest stable release's version and APK link. */
@@ -235,7 +248,6 @@ object AppCatalog {
     }
 
     const val EXTRA_ID = "catalog_app_id"
-    private const val ICON_MAX_AGE_MS = 7L * 24 * 3600 * 1000
 }
 
 /** Hears back from the installer: opens the confirmation, or reports how the install ended. */

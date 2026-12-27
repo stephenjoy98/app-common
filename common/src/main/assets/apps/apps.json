@@ -22,16 +22,6 @@
       "apk": "^mycopi-[0-9.]+\\.apk$"
     },
     {
-      "id": "cookbook-recipes",
-      "name": "Cookbook Recipes",
-      "package": "io.github.stephenjoy98.recipes",
-      "summary": "Your recipes, saved from anywhere",
-      "description": "Keeps your recipes with their pictures, author, date and source: share a link, screenshots, photos or a PDF to it and it reads the recipe for you, keeping the original. Scale the servings, tick off ingredients and steps, search and tag, and back up to your Google account.",
-      "icon": "icons/cookbook-recipes.png",
-      "repo": "stephenjoy98/recipes",
-      "apk": "^cookbook-recipes-[0-9.]+\\.apk$"
-    },
-    {
       "id": "toolkit",
       "name": "Toolkit",
       "package": "io.github.stephenjoy98.toolkit",

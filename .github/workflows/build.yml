@@ -14,5 +14,5 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
-      - name: Build the library
-        run: ./gradlew --no-daemon :common:assembleRelease :common:lintRelease
+      - name: Build and test the library
+        run: ./gradlew --no-daemon :common:assembleRelease :common:lintRelease :common:testReleaseUnitTest
