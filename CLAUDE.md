@@ -87,3 +87,7 @@ change reaches every app. README.md explains the contents and how apps include i
   tabs, round `DockButton`s beside it, and what its pages do. The top bar's gear goes once Settings is in the dock.
 - **Saved gradients (user, 2026-12-23: "Use orange and keep these gradients saved")**: `theme/Gradients.kt`, six one-colour
   gradients from few to many, dark and light. Pulse's hourly report is orange, its keyboard teal. Keep the unused ones.
+- **Apps list (user, 2026-12-27)**: "Remove recipe book from app-list as it is still work in progress": don't list Cookbook
+  Recipes again until the user says so. "fix app icons from my apps list as it doesn't update the icons once it has been
+  changed": icons were kept for a week; now `IconFile` asks GitHub with the ETag whenever About opens. When an app's
+  launcher icon changes, change `icons/<id>.png` here too.
