@@ -75,7 +75,8 @@ fun fieldColors(container: Color = fieldColor(), accent: Color? = null): TextFie
 /**
  * The text box of every app: an outline with the label in it, and a background (mockup in MedicRx,
  * `docs/design/filled-fields-mockup.png`, A). [hint] shows while it's empty, [note] under it; [problem] takes the note's
- * place and turns the box red. [accent] marks one that needs attention without being wrong. For a search, use [SearchField].
+ * place and turns the box red. [lines] is the most it grows to; with only [minLines] it grows with its text. [suffix] is a unit
+ * after the text ("km"). [accent] marks one that needs attention without being wrong. For a search, use [SearchField].
  */
 @Composable
 fun AppTextField(
@@ -99,13 +100,16 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     interactionSource: MutableInteractionSource? = null,
+    suffix: String? = null,
 ) = OutlinedTextField(
     value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, readOnly = readOnly, isError = isError, textStyle = textStyle,
     label = label?.let { { Text(it, Modifier.fillNotch(container)) } },
     placeholder = hint?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
     leadingIcon = icon?.let { { Icon(painterResource(it), null) } }, trailingIcon = end,
+    suffix = suffix?.let { { Text(it) } },
     supportingText = (problem ?: note)?.let { { Text(it) } },
-    singleLine = lines == 1, minLines = minLines, maxLines = maxOf(lines, minLines),
+    singleLine = lines == 1 && minLines == 1, minLines = minLines,
+    maxLines = if (lines == 1 && minLines > 1) Int.MAX_VALUE else maxOf(lines, minLines),
     keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, interactionSource = interactionSource,
     shape = FieldShape, colors = fieldColors(container, accent),
 )
