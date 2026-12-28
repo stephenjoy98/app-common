@@ -46,6 +46,12 @@ change reaches every app. README.md explains the contents and how apps include i
   `tapped(onClick = ::save)`. Compose takes two references to one local function as equal and keeps the first, with the values it
   captured then. `tapped` and `switched` now take the latest anyway (`rememberLatest`, `LatestHandlerTest`), but a
   composable given `::save` can still be skipped, and nothing here can mend that.
+- **Text boxes have a background (user, 2026-12-28: "without it, the input boxes look boring and weird"; then "Use the A style
+  with background … add this input box style as default in app-common; except for the search bar, keep it in the same style
+  used by waypoint app")**: `ui/Fields.kt`, mockup in MedicRx `docs/design/filled-fields-mockup.png` (A). `AppTextField` for
+  every text box (outline, label in the outline, the cards' colour behind; the next shade in dialogs and sheets, which it
+  finds out by itself), never a bare `OutlinedTextField`. `SearchField` for every search bar: Waypoint's filled pill, no
+  outline. MedicRx has them since 0.1.1; the other apps still have their own.
 - **Progress haptics (user, 2026-12-18: "whenever there is a progress bar on screen, provide a haptic feedback. If
   the progress bar is indeterminate provide a ticking feedback")**: next to every progress indicator that shows
   something happening (a download, a backup, an import; not bars that show counts, like "12 of 50 found"), put
