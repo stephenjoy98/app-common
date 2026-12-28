@@ -61,4 +61,12 @@ class BeatsTest {
         notches.at(0.1f)
         assertEquals("a finger put down elsewhere", emptyList<Haptic>(), felt)
     }
+
+    @Test
+    fun `a dial turned past its start has no ends`() {
+        val felt = mutableListOf<Haptic>()
+        val dial = HapticNotches(4, round = true) { felt += it }
+        for (degrees in listOf(270, 300, 340, 359, 0, 20, 90)) dial.at(degrees / 360f)
+        assertEquals(listOf(Haptic.STEP, Haptic.STEP), felt)
+    }
 }

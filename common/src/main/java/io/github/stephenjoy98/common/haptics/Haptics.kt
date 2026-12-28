@@ -283,14 +283,18 @@ fun switched(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
     return remember(haptic) { { on: Boolean -> haptic(if (on) Haptic.ON else Haptic.OFF); current.value(on) } }
 }
 
-/** Notches along a drag: a soft tick each time it comes to another one, a knock at either end. See [slid]. */
-class HapticNotches internal constructor(private val count: Int, private val play: (Haptic) -> Unit) {
+/**
+ * Notches along a drag: a soft tick each time it comes to another one, a knock at either end. A [round] one, like a dial that
+ * can be turned on and on, has no ends. See [slid].
+ */
+class HapticNotches internal constructor(private val count: Int, private val round: Boolean = false, private val play: (Haptic) -> Unit) {
     private var last = -1
 
     /** The finger is at [fraction] (0 to 1) of the way. Nothing plays for the first place it's at. */
     fun at(fraction: Float) {
-        val now = (fraction.coerceIn(0f, 1f) * count).roundToInt()
-        if (last >= 0 && now != last) play(if (now == 0 || now == count) Haptic.EDGE else Haptic.STEP)
+        val at = (fraction.coerceIn(0f, 1f) * count).roundToInt()
+        val now = if (round) at % count else at
+        if (last >= 0 && now != last) play(if (!round && (now == 0 || now == count)) Haptic.EDGE else Haptic.STEP)
         last = now
     }
 
@@ -300,9 +304,9 @@ class HapticNotches internal constructor(private val count: Int, private val pla
 
 /** [HapticNotches] for a drag that isn't a slider: a dial, a colour bar, a finger along a graph with [count] parts. */
 @Composable
-fun rememberNotches(count: Int = 20): HapticNotches {
+fun rememberNotches(count: Int = 20, round: Boolean = false): HapticNotches {
     val haptic = rememberHaptic()
-    return remember(count, haptic) { HapticNotches(count.coerceAtLeast(1), haptic) }
+    return remember(count, round, haptic) { HapticNotches(count.coerceAtLeast(1), round, haptic) }
 }
 
 /**
