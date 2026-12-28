@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import io.github.stephenjoy98.common.haptics.rememberHaptic
 import io.github.stephenjoy98.common.haptics.switched
 import io.github.stephenjoy98.common.haptics.tapped
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
+import io.github.stephenjoy98.common.winter.LocalSnowRoomMade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -81,7 +83,7 @@ fun AccountPage(
     own: SettingsGroupScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    CompositionLocalProvider(LocalSnowRoomMade provides true) { Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (signedIn) AccountHeader(name, email, pictureUrl)
         else Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AccountPicture(null, null, 76.dp)
@@ -95,7 +97,7 @@ fun AccountPage(
         }
         if (signedIn) SettingsGroup(null) { tile { SettingRow(R.drawable.ic_logout, "Sign out", stays, onClick = onSignOut) } }
         else if (signIn != null) SettingsGroup(null) { tile(content = signIn) }
-    }
+    } }
 }
 
 /**

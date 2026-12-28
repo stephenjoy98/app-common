@@ -64,8 +64,13 @@ change reaches every app. README.md explains the contents and how apps include i
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
 - **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. In every app since
   2026-12-23 (user: "add the winter theme in app-common too"): `AppTheme` has `ProvideSnow`, `lookTiles` the switch; an
-  app only puts `Snowfall()` over its pages. Flakes are placed from the frame clock alone (no per-canvas
+  app only puts `Snowfall()` over its pages. Flakes are placed from `SnowSky` alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
+  **2026-12-28 (user: smoother and lower piles, smaller flakes, "snow fall direction change when tilting the phone", past 60°
+  "have the snow fall off of the top of the card", "pile up slowly", "procedural generation"; tested in Confetti Lab first, "the
+  lightest app")**: `SnowPile.kt` is the behaviour (columns that flakes add to and that slump; `Down` = the tilt), `SnowSky` in
+  Snow.kt the one sky per app. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
+  A page that scrolls cuts off snow on a card at its very top: `snowRoom()`.
 - **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
   orientation, no sizes taken from one phone's screen, and pages that keep their state when the window changes size. The
