@@ -22,7 +22,8 @@ change reaches every app. README.md explains the contents and how apps include i
   other app uses the neutral schemes.
 - **Progress in chat (user, 2026-12-24: "Show me the progress bar on every update and how long it will take when CI
   finishes; add this too")**: every progress update to the user, for any app, starts with a 16-block bar, the percentage
-  and the time left, e.g. `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~08:31 UTC)`, then one line per job
+  and the time left, e.g. `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~8:31 AM)`, in the time of the
+  user's own phone, never UTC (user, 2026-12-28: put `TZ=<their zone>` in front of the script), then one line per job
   (✓ done, … running, ✗ failed). While CI runs, get it from `python3 -I app-common/tools/ci_progress.py <owner/repo>
   <sha or branch>` (time left = the median of recent successful work-branch runs). For local work (a build, a
   feature) estimate the share done yourself and still show the bar.

@@ -3,11 +3,14 @@
 
     python3 -I tools/ci_progress.py <owner/repo> <commit sha or branch>
 
-    ▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~08:31 UTC)
+    ▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~8:31 AM)
       ✓ build 2m05s · ✓ unit-tests 1m58s · … emulator (links) 3m30s · …
 
 How long a run takes is learned from the repository's last successful runs of the same workflow on work branches
 (the median); the bar is elapsed time against that, capped at 99% until every job has finished. Uses the gh CLI.
+
+The time it will be done is in this machine's time zone, and says "UTC" where that is UTC. Cloud machines are, so put the
+person's own zone in front, to match the clock on their phone: TZ=<Area/City> python3 -I tools/ci_progress.py …
 """
 import json
 import statistics
@@ -27,6 +30,12 @@ def when(s):
 def length(seconds):
     m, s = divmod(int(seconds), 60)
     return f"{m}m{s:02d}s" if m else f"{s}s"
+
+
+def clock(t):
+    """The time of day in the local time zone, like 8:31 AM."""
+    local = t.astimezone()
+    return f"{local:%I:%M %p}".lstrip("0") + (" UTC" if local.tzname() == "UTC" else "")
 
 
 def main():
@@ -52,7 +61,7 @@ def main():
         tail = f"finished in {length(elapsed)}" + (f" · failed: {', '.join(failed)}" if failed else " · all green")
     else:
         left = max(typical - elapsed, 30)
-        tail = f"about {max(round(left / 60), 1)} min left (done ~{(now + timedelta(seconds=left)):%H:%M} UTC)"
+        tail = f"about {max(round(left / 60), 1)} min left (done ~{clock(now + timedelta(seconds=left))})"
     print(f"{bar} {round(share * 100)}% · {tail}")
     marks = {"success": "✓", "skipped": "–", "failure": "✗", "cancelled": "⊘"}
     parts = []
