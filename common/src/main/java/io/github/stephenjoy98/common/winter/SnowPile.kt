@@ -116,8 +116,10 @@ internal class SnowPile(val width: Float, corner: Float, seed: Int, level: Float
                 going[i] -= dt
                 if (going[i] > 0f) { left = true; continue }
                 val h = shown[i]
-                if (h > 0.3f && i % 3 == 0) repeat(if (h > 4f) 2 else 1) {
-                    fall(x(i), edge(x(i)) - h * rng.nextFloat(), (1.2f + rng.nextFloat() * 2f) * min(1f, 0.4f + h / 7f))
+                // Now and then a clump, of any size: at even steps they'd fall as a dotted line.
+                if (h > 0.3f && rng.nextFloat() < 0.35f + h * 0.03f) {
+                    val size = rng.nextFloat()
+                    fall(x(i), edge(x(i)) - h * rng.nextFloat(), (0.8f + 3.2f * size * size) * min(1f, 0.4f + h / 7f))
                 }
                 landed[i] = 0f
             }

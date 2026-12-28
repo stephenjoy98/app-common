@@ -307,7 +307,7 @@ internal object SnowSky {
             for (e in edges) {
                 val changed = e.pile?.step(sincePiles) { x, y, radius ->
                     if (clumps.size < 600) clumps += Clump(
-                        e.x + x, e.y + y, down.x * (20f + Random.nextFloat() * 50f), down.y * 20f - Random.nextFloat() * 18f, radius,
+                        e.x + x, e.y + y, down.x * Random.nextFloat() * 110f, down.y * 20f - Random.nextFloat() * 45f, radius,
                     )
                 }
                 if (changed == true) e.version++

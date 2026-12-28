@@ -108,3 +108,7 @@ change reaches every app. README.md explains the contents and how apps include i
   Recipes again until the user says so. "fix app icons from my apps list as it doesn't update the icons once it has been
   changed": icons were kept for a week; now `IconFile` asks GitHub with the ETag whenever About opens. When an app's
   launcher icon changes, change `icons/<id>.png` here too.
+- **Update notes (user, 2026-12-28: "The changelog in the update card is hard to scroll through and is not easily identifiable as
+  scrollable. Add a background and a scrollbar to it", then "Make the card a bit lighter")**: `changelog/UpdateNotes.kt`, mockup
+  `docs/design/update-notes.png`, approved, tried in Confetti Lab 1.5.0 first. In the other apps replace both `Text(notesText(release), …)`
+  (Updates page and update sheet; heat-map has `UpdatesSection` and `UpdateSheet`) with it and drop `notesText`.
