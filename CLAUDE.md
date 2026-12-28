@@ -42,6 +42,10 @@ change reaches every app. README.md explains the contents and how apps include i
   `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
   must not wrap those clicks again. **No Vibration switch** (user, 2026-12-23: "Remove the vibration
   buttons"): the apps always buzz, unless the phone's own touch feedback is off.
+- **Click handlers are lambdas (2026-12-28, from MedicRx, whose Save button did nothing)**: write `tapped { save() }`, not
+  `tapped(onClick = ::save)`. Compose takes two references to one local function as equal and keeps the first, with the values it
+  captured then. `tapped` and `switched` now take the latest anyway (`rememberLatest`, `LatestHandlerTest`), but a
+  composable given `::save` can still be skipped, and nothing here can mend that.
 - **Progress haptics (user, 2026-12-18: "whenever there is a progress bar on screen, provide a haptic feedback. If
   the progress bar is indeterminate provide a ticking feedback")**: next to every progress indicator that shows
   something happening (a download, a backup, an import; not bars that show counts, like "12 of 50 found"), put
