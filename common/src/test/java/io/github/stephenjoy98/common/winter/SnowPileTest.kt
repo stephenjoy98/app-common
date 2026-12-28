@@ -48,27 +48,70 @@ class SnowPileTest {
     /** Where the middle of the snow is on the card. */
     private fun SnowPile.middle() = (0 until columns).sumOf { (x(it) * shown[it]).toDouble() } / shown.sum()
 
+    private class Bit(val x: Float, val vx: Float, val vy: Float, val area: Double)
+
+    /** Tilts [this] with [pull] for [seconds] and gives back what came off. */
+    private fun SnowPile.tilted(pull: Float, seconds: Float, steep: Boolean = true): List<Bit> = buildList {
+        repeat((seconds * 60).toInt()) { step(1 / 60f, pull, steep) { x, _, vx, vy, r -> add(Bit(x, vx, vy, Math.PI * r * r)) } }
+    }
+
+    private fun SnowPile.much() = shown.sum() * width / (columns - 1)
+
     @Test
-    fun `it slides along the card in one piece and drops off the low end`() {
-        for (toRight in listOf(true, false)) for (width in listOf(388f, 72f)) {
+    fun `some of it slides off the low end and some falls on the way`() {
+        for (pull in listOf(0.95f, -0.95f)) for (width in listOf(388f, 72f)) {
             val pile = SnowPile(width, 24f, seed = 5, level = 1f)
-            val high = pile.shown.max()
-            val clumps = mutableListOf<Float>()
-            pile.slideOff(toRight)
-            while (pile.sliding && abs(pile.middle() - width / 2) < width / 8) {
-                pile.step(1 / 60f) { x, _, _, speed -> clumps += x; assertEquals(toRight, speed > 0) }
-            }
-            assertEquals("towards the low end", toRight, pile.middle() > width / 2)
-            assertTrue("still as high: ${pile.shown.max()} of $high", pile.shown.max() > high * 0.8f)
-            var steps = 0
-            while (pile.sliding) { pile.step(1 / 60f) { x, _, _, _ -> clumps += x }; assertTrue(steps++ < 150) }
-            assertTrue("clumps: ${clumps.size}", clumps.size > width / 8)
-            assertTrue("only from the low end", clumps.all { if (toRight) it > width - 24 else it < 24 })
+            val much = pile.much()
+            pile.letGo()
+            val bits = pile.tilted(pull, if (width > 100) 1.1f else 0.6f)
+            assertTrue("it moves towards the low end", if (pull > 0) pile.middle() > width / 2 else pile.middle() < width / 2)
+            val all = bits + pile.tilted(pull, 4f)
+            assertFalse("done", pile.sliding)
+            val (ends, middle) = all.partition { if (pull > 0) it.x > width - 13 else it.x < 13 }
+            fun share(l: List<Bit>) = l.sumOf { it.area } / much
+            assertTrue("over the end: ${share(ends)}", share(ends) > 0.25)
+            if (width > 100) assertTrue("on the way: ${share(middle)}", share(middle) in 0.25..0.75)
+            assertEquals("no snow gets lost or made", 1.0, share(all), 0.15)
+            assertTrue("all of it starts to fall", all.all { it.vy > 0 })
             assertEquals("nothing left on the card", 0f, pile.shown.max(), 0f)
             assertNull("nothing left to draw, not even at the corners", pile.covered())
             pile.snowFor(30)
             assertTrue("and it builds up again", pile.shown.average() > 0.5)
         }
+    }
+
+    @Test
+    fun `it turns round when the phone does`() {
+        val pile = SnowPile(388f, 24f, seed = 5, level = 1f)
+        pile.letGo()
+        pile.tilted(0.95f, 1.1f)
+        assertTrue(pile.middle() > 200)
+        val bits = pile.tilted(-0.95f, 5f)
+        assertTrue("off the other end", bits.takeLast(10).all { it.x < 194 })
+        assertTrue("moving that way", bits.takeLast(10).sumOf { it.vx.toDouble() } < 0)
+        assertFalse(pile.sliding)
+    }
+
+    @Test
+    fun `held upright again, what's left stays on the card`() {
+        val pile = SnowPile(388f, 24f, seed = 5, level = 1f)
+        val much = pile.much()
+        pile.letGo()
+        pile.tilted(0.95f, 0.6f)
+        pile.tilted(0f, 1f, steep = false)
+        assertFalse(pile.sliding)
+        assertTrue("some is left: ${pile.much()} of $much", pile.much() in much * 0.2f..much * 0.95f)
+    }
+
+    @Test
+    fun `falling snow turns with the phone`() {
+        val bit = Clump(0f, 0f, 0f, 60f, 2f)
+        repeat(60) { bit.step(1 / 60f, 0.9f, 0.44f) }
+        assertTrue(bit.vx > 100 && bit.vy > 50)
+        var frames = 0
+        while (bit.vx > 0) { bit.step(1 / 60f, -0.9f, 0.44f); frames++ }
+        assertTrue("turned within $frames frames, not at once", frames in 5..40)
+        assertTrue("and still falls", bit.vy > 50)
     }
 
     @Test

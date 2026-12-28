@@ -44,6 +44,12 @@ change reaches every app. README.md explains the contents and how apps include i
   `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
   must not wrap those clicks again. **No Vibration switch** (user, 2026-12-23: "Remove the vibration
   buttons"): the apps always buzz, unless the phone's own touch feedback is off.
+- **Haptics by Google's guides (user, 2026-12-28: "it is missing in some places in some apps. Follow these guidelines to design
+  better haptic engine"; "Duolingo has the best haptic experience of any app I have ever used")**: the rules and which kind when
+  are in [docs/HAPTICS.md](docs/HAPTICS.md); read it before adding a control. New: `STEP`/`EDGE` for drags (`slid`, `slidRange`,
+  `rememberNotches`), `GRAB`/`DROP`, `BURST` for confetti, `Haptics.toward` for a set filling up; `CONFIRM` and `DONE` rise.
+  Every slider gets `slid`. Duolingo publishes nothing on its haptics: rising good news and building towards the end of a set
+  are our reading of it. Tried in Confetti Lab first.
 - **Click handlers are lambdas (2026-12-28, from MedicRx, whose Save button did nothing)**: write `tapped { save() }`, not
   `tapped(onClick = ::save)`. Compose takes two references to one local function as equal and keeps the first, with the values it
   captured then. `tapped` and `switched` now take the latest anyway (`rememberLatest`, `LatestHandlerTest`), but a
@@ -71,8 +77,10 @@ change reaches every app. README.md explains the contents and how apps include i
   **2026-12-28 (user: smoother and lower piles, smaller flakes, "snow fall direction change when tilting the phone", past 60°
   "have the snow fall off of the top of the card", "pile up slowly", "procedural generation"; tested in Confetti Lab first, "the
   lightest app")**: `SnowPile.kt` is the behaviour (columns that flakes add to and that slump; `Down` = the tilt), `SnowSky` in
-  Snow.kt the one sky per app. Past 60° it slides along the card in one piece and drops off the low end ("Have the snow slide
-  off the top"); no snow left = nothing drawn (`covered()`), or its blue underside stays as a line in the corners. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
+  Snow.kt the one sky per app. Past 60° it lets go: most flows along the card's top to whichever side is down at the time, the rest crumbles off and falls over the card, all of it turning when the phone
+  does ("The snow completely flies off horizontally when tilted. Have some of it slide and some of it fall similar to the
+  claude app", "Sort of like fluid motion"); held upright halfway, what's left stays.
+  No snow left = nothing drawn (`covered()`), or its blue underside stays as a line in the corners. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
   A page that scrolls cuts off snow on a card at its very top: `snowRoom()`.
 - **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
