@@ -32,7 +32,8 @@ more of a set.
 ## The rules
 
 1. **Every touch that does something is felt, once.** Not twice: `SettingRow`, the About parts, the apps list, the dock and
-   snackbars buzz by themselves.
+   snackbars buzz by themselves. A row that opens a question that can't be undone: `SettingRow(…, feel = Haptic.WARNING)`, not a
+   second buzz in its `onClick`.
 2. **What comes often is faint, what matters is strong.** A slider's notch is the faintest there is; finishing something the
    strongest. Give a slider at most about 20 notches.
 3. **An outcome plays when it happens**, not when the button was pressed: `TAP` for the press, `CONFIRM` or `REJECT` when the save

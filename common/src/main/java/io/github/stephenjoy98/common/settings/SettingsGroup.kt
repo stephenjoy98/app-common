@@ -145,14 +145,15 @@ fun SettingRow(
     dot: Boolean = false,
     new: Boolean = false,
     chevron: Boolean = false,
+    feel: Haptic = Haptic.TAP,
 ) {
-    // Every row buzzes: a switch on or off, a click a light tap (see haptics/Haptics).
+    // Every row buzzes: a switch on or off, a click a light tap, or [feel] (see haptics/Haptics).
     val haptic = rememberHaptic()
     val toggle: (Boolean) -> Unit = { on -> haptic(if (on) Haptic.ON else Haptic.OFF); onChecked(on) }
     val click: (() -> Unit)? = when {
         !enabled -> null
         checked != null -> ({ toggle(!checked) })
-        onClick != null -> ({ haptic(Haptic.TAP); onClick() })
+        onClick != null -> ({ haptic(feel); onClick() })
         else -> null
     }
     val sub = tileSubtitleColor()

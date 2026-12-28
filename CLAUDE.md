@@ -109,7 +109,8 @@ change reaches every app. README.md explains the contents and how apps include i
 - **The dock (owner, 2026-12-22: "Move the dock to app-common ... the home button on the left hand side, the settings
   on the right. Keep these features same and all the apps and rest of the things let the individual apps decide",
   mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: `ui/AppDock.kt`, from Waypoint's
-  FloatingDock. Fixed: home first, Settings last, same pill/springs/haptics/snow, 88 dp tabs. Each app: the middle
+  FloatingDock. Fixed: home first, Settings last, same pill/springs/haptics/snow, 88 dp tabs that all get narrower when they
+  don't fit (user, 2026-12-28: "Shared dock should shrink as we have phones with narrower displays too"; Pulse has five). Each app: the middle
   tabs, round `DockButton`s beside it, and what its pages do. The top bar's gear goes once Settings is in the dock.
 - **Saved gradients (user, 2026-12-23: "Use orange and keep these gradients saved")**: `theme/Gradients.kt`, six one-colour
   gradients from few to many, dark and light. Pulse's hourly report is orange, its keyboard teal. Keep the unused ones.

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,7 @@ import io.github.stephenjoy98.common.winter.snowCap
 val DOCK_HEIGHT = 64.dp
 val DOCK_GAP = 12.dp
 
-/** Each tab's width in the pill: the same in every app, so a dock with fewer tabs is shorter. */
+/** Each tab's width in the pill where there's room: the same in every app, so a dock with fewer tabs is shorter. */
 private val TAB_WIDTH = 88.dp
 
 /** How much room the dock takes at the bottom: lists add it so their last rows scroll clear of it. */
@@ -78,6 +79,8 @@ class DockTab(val label: String, @DrawableRes val icon: Int, val badge: (@Compos
  * puts in [actions] (use [DockButton]). [selected] counts along the pill: 0 is home, the last is settings; [onSelect]
  * gets the same index. It floats over the page; put it at the bottom of a Box over the page and give pages
  * [LocalDockInset] (= [dockInset]) of room at the bottom. Tabs buzz SELECT (TAP when already chosen).
+ *
+ * Tabs are 88 dp wide, and all narrower together when that doesn't fit: five of them, or a small screen (owner, 2026-12-28).
  */
 @Composable
 fun AppDock(
@@ -100,7 +103,8 @@ fun AppDock(
         // The shadow is the Surface's own: clipping the Surface (as a clickable modifier would need) cuts it off.
         Surface(
             shape = RoundedCornerShape(DOCK_HEIGHT / 2), color = container, shadowElevation = 8.dp,
-            modifier = Modifier.height(DOCK_HEIGHT).snowCap(DOCK_HEIGHT / 2),
+            // Weighted, so the round buttons beside it get their room first and the pill what's left.
+            modifier = Modifier.weight(1f, fill = false).height(DOCK_HEIGHT).snowCap(DOCK_HEIGHT / 2),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEachIndexed { i, t ->
@@ -112,10 +116,11 @@ fun AppDock(
                     )
                     val pop by animateFloatAsState(if (chosen) 1.1f else 1f, fastSpatialSpring(), label = "pop")
                     Box(
-                        Modifier.width(TAB_WIDTH).height(48.dp).padding(horizontal = 4.dp).clip(RoundedCornerShape(24.dp))
+                        // An equal share of the pill at most; the width gives way to it.
+                        Modifier.weight(1f, fill = false).width(TAB_WIDTH).height(48.dp).padding(horizontal = 4.dp).clip(RoundedCornerShape(24.dp))
                             .background(pill)
                             .clickable { haptic(if (chosen) Haptic.TAP else Haptic.SELECT); onSelect(i) }
-                            .semantics { contentDescription = t.label },
+                            .semantics { contentDescription = t.label; this.selected = chosen },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.scale(pop)) {
