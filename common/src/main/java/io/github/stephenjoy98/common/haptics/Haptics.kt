@@ -5,8 +5,10 @@ import android.provider.Settings
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -190,11 +192,19 @@ fun rememberHaptic(): (Haptic) -> Unit {
     }
 }
 
+/**
+ * [handler] as it was in the latest composition, for a click that comes later. Not rememberUpdatedState: that keeps the old
+ * one when the new one is equal, and two references to one local function (`tapped(onClick = ::save)`) are, although each
+ * has its own values. MedicRx's Save button kept saving the form as it was when it opened.
+ */
+@Composable
+internal fun <T> rememberLatest(handler: T): State<T> = remember { mutableStateOf(handler, neverEqualPolicy()) }.apply { value = handler }
+
 /** [onClick] with a [Haptic] first ([Haptic.TAP] unless said): `Button(onClick = tapped { save() })`. */
 @Composable
 fun tapped(kind: Haptic = Haptic.TAP, onClick: () -> Unit): () -> Unit {
     val haptic = rememberHaptic()
-    val current = rememberUpdatedState(onClick)
+    val current = rememberLatest(onClick)
     return remember(haptic, kind) { { haptic(kind); current.value() } }
 }
 
@@ -202,7 +212,7 @@ fun tapped(kind: Haptic = Haptic.TAP, onClick: () -> Unit): () -> Unit {
 @Composable
 fun switched(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
     val haptic = rememberHaptic()
-    val current = rememberUpdatedState(onChange)
+    val current = rememberLatest(onChange)
     return remember(haptic) { { on: Boolean -> haptic(if (on) Haptic.ON else Haptic.OFF); current.value(on) } }
 }
 

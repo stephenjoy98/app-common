@@ -22,6 +22,9 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Compose's runtime traces what it does; in unit tests that Android call may do nothing.
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 kotlin {
