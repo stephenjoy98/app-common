@@ -77,8 +77,10 @@ change reaches every app. README.md explains the contents and how apps include i
   **2026-12-28 (user: smoother and lower piles, smaller flakes, "snow fall direction change when tilting the phone", past 60°
   "have the snow fall off of the top of the card", "pile up slowly", "procedural generation"; tested in Confetti Lab first, "the
   lightest app")**: `SnowPile.kt` is the behaviour (columns that flakes add to and that slump; `Down` = the tilt), `SnowSky` in
-  Snow.kt the one sky per app. Past 60° it slides along the card in one piece and drops off the low end ("Have the snow slide
-  off the top"); no snow left = nothing drawn (`covered()`), or its blue underside stays as a line in the corners. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
+  Snow.kt the one sky per app. Past 60° it lets go: most flows along the card's top to whichever side is down at the time, the rest crumbles off and falls over the card, all of it turning when the phone
+  does ("The snow completely flies off horizontally when tilted. Have some of it slide and some of it fall similar to the
+  claude app", "Sort of like fluid motion"); held upright halfway, what's left stays.
+  No snow left = nothing drawn (`covered()`), or its blue underside stays as a line in the corners. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
   A page that scrolls cuts off snow on a card at its very top: `snowRoom()`.
 - **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked

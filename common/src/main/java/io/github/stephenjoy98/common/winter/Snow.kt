@@ -55,6 +55,7 @@ import io.github.stephenjoy98.common.settings.SettingRow
 import io.github.stephenjoy98.common.settings.SettingsGroupScope
 import io.github.stephenjoy98.common.theme.effectsSpring
 import java.time.LocalDate
+import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -289,10 +290,9 @@ internal object SnowSky {
         fellY += down.y * dt
 
         if (justTipped) {
-            depth = 0f
-            for (e in edges) e.pile?.slideOff(toRight = down.x > 0)
+            for (e in edges) e.pile?.letGo()
         }
-        if (!down.tipped) {
+        if (down.tipped) depth *= exp(-dt / 0.6f) else {
             depth += (1 - depth) * dt / SETTLE_SECONDS
             for (i in 0 until count(width, height)) {
                 val f = flakes[i]
@@ -310,26 +310,18 @@ internal object SnowSky {
         // Growing is slow, so half the frames will do; sliding needs them all.
         if (sincePiles >= 1 / 30f || edges.any { it.pile?.sliding == true }) {
             for (e in edges) {
-                val changed = e.pile?.step(sincePiles) { x, y, radius, speed ->
-                    if (clumps.size < 600) clumps += Clump(
-                        e.x + x, e.y + y, speed * (0.6f + 0.4f * Random.nextFloat()), Random.nextFloat() * 70f - 35f, radius,
-                    )
+                val changed = e.pile?.step(sincePiles, down.x, down.tipped) { x, y, vx, vy, radius ->
+                    // Away from the card's edge, over the card, or over what's above it with the phone upside down.
+                    if (clumps.size < 900) clumps += Clump(e.x + x, e.y + y, vx, if (down.y < -0.2f) -vy else vy, radius)
                 }
                 if (changed == true) e.version++
             }
             sincePiles = 0f
         }
-        for (c in clumps) {
-            c.vx += down.x * GRAVITY * dt
-            c.vy += down.y * GRAVITY * dt
-            c.x += c.vx * dt
-            c.y += c.vy * dt
-            c.radius *= 1 - 0.35f * dt
-        }
+        for (c in clumps) c.step(dt, down.x, down.y)
         clumps.removeAll { it.x < left - 40 || it.x > left + width + 40 || it.y < top - 40 || it.y > top + height + 40 }
     }
 
-    private const val GRAVITY = 620f
     /** About how long a card takes to get two thirds of its snow: what the flakes landing on it add up to. */
     private const val SETTLE_SECONDS = 45f
 }
