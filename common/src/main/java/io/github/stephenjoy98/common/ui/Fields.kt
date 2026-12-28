@@ -18,6 +18,9 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
@@ -44,6 +47,18 @@ fun fieldColor(onCard: Boolean = inPopup()): Color =
 /** Whether this is drawn in a dialog or a bottom sheet: both have a window of their own, whose view's parent says so. */
 @Composable
 private fun inPopup(): Boolean = LocalView.current.parent is DialogWindowProvider
+
+/**
+ * Puts the background back under a label that sits in the outline. Material cuts the outline away there, and the background
+ * with it, which leaves a notch in the page's colour. Only the label's lower half is in the box, so only that is filled; while
+ * the box is empty and the label lies inside it, this is the same colour as what's behind it. A box of its own with a label
+ * ([OutlinedTextField] with [fieldColors]) needs this on the label's text too.
+ */
+fun Modifier.fillNotch(container: Color): Modifier = drawBehind {
+    // Material's cut is 4 dp wider than the label on both sides.
+    val side = 4.dp.toPx()
+    drawRect(container, Offset(-side, size.height / 2), Size(size.width + 2 * side, size.height / 2))
+}
 
 /** The colours of a text box: filled with [container], with its outline. [accent] colours the outline, the label and the note. */
 @Composable
@@ -86,7 +101,7 @@ fun AppTextField(
     interactionSource: MutableInteractionSource? = null,
 ) = OutlinedTextField(
     value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, readOnly = readOnly, isError = isError, textStyle = textStyle,
-    label = label?.let { { Text(it) } },
+    label = label?.let { { Text(it, Modifier.fillNotch(container)) } },
     placeholder = hint?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
     leadingIcon = icon?.let { { Icon(painterResource(it), null) } }, trailingIcon = end,
     supportingText = (problem ?: note)?.let { { Text(it) } },
