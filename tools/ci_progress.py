@@ -3,10 +3,10 @@
 
     python3 -I tools/ci_progress.py <owner/repo> <commit sha or branch>
 
-    ▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~8:31 AM)
+    `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM)
       ✓ build 2m05s · ✓ unit-tests 1m58s · … emulator (links) 3m30s · …
 
-How long a run takes is learned from the repository's last successful runs of the same workflow on work branches
+The backticks give the bar a background in chat; it has 20 blocks, 5% each. How long a run takes is learned from the repository's last successful runs of the same workflow on work branches
 (the median); the bar is elapsed time against that, capped at 99% until every job has finished. Uses the gh CLI.
 
 The time it will be done is in this machine's time zone, and says "UTC" where that is UTC. Cloud machines are, so put the
@@ -17,6 +17,9 @@ import statistics
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
+
+
+BLOCKS = 20
 
 
 def gh(path):
@@ -43,7 +46,7 @@ def main():
     now = datetime.now(timezone.utc)
     jobs = gh(f"repos/{repo}/commits/{ref}/check-runs?per_page=100")["check_runs"]
     if not jobs:
-        print("▱" * 16 + " 0% · CI hasn't started yet")
+        print(f"`{'▱' * BLOCKS}` 0% · CI hasn't started yet")
         return
     start = min(when(j["started_at"]) for j in jobs if j["started_at"])
     # Typical length: median of recent successful runs that ran more than a build (work-branch runs).
@@ -54,15 +57,15 @@ def main():
     done = all(j["status"] == "completed" for j in jobs)
     elapsed = ((max(when(j["completed_at"]) for j in jobs) if done else now) - start).total_seconds()
     share = 1.0 if done else min(elapsed / typical, 0.99)
-    filled = round(share * 16)
-    bar = "▰" * filled + "▱" * (16 - filled)
+    filled = int(share * BLOCKS)
+    bar = "▰" * filled + "▱" * (BLOCKS - filled)
     if done:
         failed = [j["name"] for j in jobs if j["conclusion"] not in ("success", "skipped", "neutral")]
         tail = f"finished in {length(elapsed)}" + (f" · failed: {', '.join(failed)}" if failed else " · all green")
     else:
         left = max(typical - elapsed, 30)
         tail = f"about {max(round(left / 60), 1)} min left (done ~{clock(now + timedelta(seconds=left))})"
-    print(f"{bar} {round(share * 100)}% · {tail}")
+    print(f"`{bar}` {int(share * 100)}% · {tail}")
     marks = {"success": "✓", "skipped": "–", "failure": "✗", "cancelled": "⊘"}
     parts = []
     for j in sorted(jobs, key=lambda j: j["name"]):
