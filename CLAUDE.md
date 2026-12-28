@@ -125,4 +125,4 @@ change reaches every app. README.md explains the contents and how apps include i
 - **Basics (2026-12-28, Toolkit chat: "build the rest")**: `ui/Basics.kt` = `MaterialIcon`, `TipIconButton`, `WideAlertDialog`,
   `EmptyState`, which every app copied into its `ui/Common.kt`. An app's copy in its own package wins over a `*` import, so
   nothing breaks before it switches; switch by deleting the copy and importing `io.github.stephenjoy98.common.ui.*`. Toolkit
-  1.3.5 did. Same look as before, so no mockup.
+  1.4.1 did. Same look as before, so no mockup.
