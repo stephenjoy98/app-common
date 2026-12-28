@@ -41,10 +41,22 @@ internal class SnowPile(val width: Float, corner: Float, seed: Int, level: Float
     val shown = FloatArray(columns)
     private val drawn = FloatArray(columns)
     private val spare = FloatArray(columns)
-    /** While snow slides off: the seconds left until each column goes. */
-    private var leaving: FloatArray? = null
+    /** While snow slides off: how high it was when it let go, how far it has come (negative to the left) and how fast. */
+    private var slab: FloatArray? = null
+    private var toRight = true
+    private var wait = 0f
+    private var gone = 0f
+    private var speed = 0f
+    /** Snow over the low end that hasn't dropped as a clump yet, in square dp. */
+    private var over = 0f
 
-    val sliding: Boolean get() = leaving != null
+    val sliding: Boolean get() = slab != null
+
+    /** The columns from the first to the last with snow on them, or null when there's none to draw. */
+    fun covered(): IntRange? {
+        val first = shown.indexOfFirst { it > LEAST }
+        return if (first < 0) null else max(0, first - 1)..min(columns - 1, shown.indexOfLast { it > LEAST } + 1)
+    }
 
     init {
         fun phase() = rng.nextFloat() * 2 * PI.toFloat()
@@ -93,43 +105,68 @@ internal class SnowPile(val width: Float, corner: Float, seed: Int, level: Float
         }
     }
 
-    /** All of it starts to slide off, the lower end first: to the right or, not [toRight], to the left. */
+    /**
+     * All of it lets go and slides along the card's top in one piece (user, 2026-12-28: "Have the snow slide off the top"),
+     * off the right end or, not [toRight], off the left. Each card's snow lets go at its own moment.
+     */
     fun slideOff(toRight: Boolean) {
         if (sliding) return
-        val wobble = rng.nextFloat() * 6f
-        leaving = FloatArray(columns) { i ->
-            val along = i / (columns - 1f)
-            0.12f + 0.45f * (if (toRight) 1f - along else along) + 0.06f * sin(i / 9f + wobble)
+        this.toRight = toRight
+        slab = shown.copyOf()
+        landed.fill(0f)
+        wait = rng.nextFloat() * 0.2f
+        gone = 0f
+        speed = 0f
+        over = 0f
+    }
+
+    /** How high the sliding snow is at [x] on the card. It gets thinner just before the low end, where it breaks off. */
+    private fun slabAt(snow: FloatArray, x: Float): Float {
+        val from = (if (toRight) x - gone else x + gone) / gap
+        if (from < 0f || from > columns - 1f) return 0f
+        val i = min(from.toInt(), columns - 2)
+        val high = snow[i] + (snow[i + 1] - snow[i]) * (from - i)
+        return high * sqrt(((if (toRight) width - x else x) / NOSE).coerceIn(0f, 1f))
+    }
+
+    /** [dt] seconds of sliding: ever faster, and what comes over the low end drops as clumps. */
+    private fun slide(snow: FloatArray, dt: Float, fall: (x: Float, y: Float, radius: Float, speed: Float) -> Unit) {
+        wait -= dt
+        if (wait > 0f) return
+        speed += SLIDE * dt
+        gone += speed * dt
+        for (i in 0 until columns) shown[i] = slabAt(snow, x(i))
+        val end = if (toRight) width - NOSE / 2 else NOSE / 2
+        val high = slabAt(snow, end)
+        over += high * speed * dt
+        while (over > 0f && high > LEAST) {
+            val radius = (1.2f + 3.2f * rng.nextFloat()) * min(1f, 0.4f + high / 7f)
+            over -= PI.toFloat() * radius * radius
+            fall(end + (rng.nextFloat() - 0.5f) * NOSE, edge(end) - high * rng.nextFloat(), radius, if (toRight) speed else -speed)
+        }
+        if (gone > width) {
+            shown.fill(0f)
+            slab = null
         }
     }
 
     /**
-     * [dt] seconds pass. Snow that slides off becomes clumps, given to [fall] with their place on the card. True when it
-     * looks different enough from the last time this said so to be worth drawing again.
+     * [dt] seconds pass. Snow that comes over the end while it slides off becomes clumps, given to [fall] with their place
+     * on the card and their speed to the right. True when it looks different enough from the last time this said so to be
+     * worth drawing again.
      */
-    fun step(dt: Float, fall: (x: Float, y: Float, radius: Float) -> Unit = { _, _, _ -> }): Boolean {
-        val going = leaving
-        if (going != null) {
-            var left = false
-            for (i in 0 until columns) {
-                if (going[i] <= 0f) continue
-                going[i] -= dt
-                if (going[i] > 0f) { left = true; continue }
-                val h = shown[i]
-                // Now and then a clump, of any size: at even steps they'd fall as a dotted line.
-                if (h > 0.3f && rng.nextFloat() < 0.35f + h * 0.03f) {
-                    val size = rng.nextFloat()
-                    fall(x(i), edge(x(i)) - h * rng.nextFloat(), (0.8f + 3.2f * size * size) * min(1f, 0.4f + h / 7f))
-                }
-                landed[i] = 0f
-            }
-            if (!left) leaving = null
+    fun step(dt: Float, fall: (x: Float, y: Float, radius: Float, speed: Float) -> Unit = { _, _, _, _ -> }): Boolean {
+        val snow = slab
+        if (snow != null) {
+            slide(snow, dt, fall)
+            shown.copyInto(drawn)
+            return true
         }
-        // Slumping: each column evens out with its neighbours. Not while it slides off: some would flow back.
-        val k = if (going != null) 0f else min(0.25f, SLUMP * dt)
+        // Slumping: each column evens out with its neighbours.
+        val k = min(0.25f, SLUMP * dt)
         landed.copyInto(spare)
         for (i in 1 until columns - 1) landed[i] = min(most[i], spare[i] + k * (spare[i - 1] + spare[i + 1] - 2 * spare[i]))
-        val follow = 1 - exp(-dt / (if (going != null) 0.05f else 0.35f))
+        val follow = 1 - exp(-dt / 0.35f)
         var change = 0f
         for (i in 0 until columns) {
             shown[i] += (landed[i] - shown[i]) * follow
@@ -147,6 +184,12 @@ internal class SnowPile(val width: Float, corner: Float, seed: Int, level: Float
         const val HIGHEST_SMALL = 7f
         private const val FLAKE = 1f
         private const val SLUMP = 0.6f
+        /** Thinner snow than this isn't drawn: it would only be a coloured line along the card's edge. */
+        private const val LEAST = 0.2f
+        /** How quickly sliding snow gets faster, in dp a second, every second: over a phone's width in about 1.4 s. */
+        private const val SLIDE = 420f
+        /** The last bit of the card, where sliding snow bends over and breaks off. */
+        private const val NOSE = 12f
     }
 }
 

@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -184,22 +183,27 @@ internal class SnowyEdge(private val corner: Float, private val seed: Int) {
 
 /** Draws [pile] with its card's top edge at y = 0. */
 private fun DrawScope.drawPile(pile: SnowPile, dark: Boolean) {
-    // every other column is plenty for a curve
-    val last = pile.columns - 1
-    val at = (0..last step 2).toMutableList().also { if (it.last() != last) it += last }
-    fun top(i: Int) = Offset(pile.x(i).dp.toPx(), (pile.edge(pile.x(i)) - pile.shown[i]).dp.toPx())
-    fun bottom(i: Int) = Offset(pile.x(i).dp.toPx(), (pile.edge(pile.x(i)) + pile.hang(i)).dp.toPx())
-    val fill = Path()
-    val line = Path()
-    fill.smoothly(at.map(::top), start = true)
-    line.smoothly(at.map(::top), start = true)
-    fill.smoothly(at.asReversed().map(::bottom), start = false)
-    fill.close()
-    // a soft shadow on the card, the blue underside, then the white body lifted so the blue shows along the
-    // bottom, and on light pages a thin blue-grey line on top so white snow reads on a light page
-    translate(top = 2.dp.toPx()) { drawPath(fill, Color.Black.copy(alpha = if (dark) 0.25f else 0.10f)) }
-    drawPath(fill, if (dark) Color(0xFF9FBBDD) else Color(0xFFC9DCF2))
-    clipPath(fill) { translate(top = -2.2.dp.toPx()) { drawPath(fill, Color(0xFFFAFCFF)) } }
+    val snow = pile.covered() ?: return
+    // Every other column is plenty for a curve, except round the card's corners.
+    val round = 24f
+    val at = snow.filter { it % 2 == 0 || it == snow.first || it == snow.last || pile.x(it) < round || pile.x(it) > pile.width - round }
+    fun point(i: Int, y: Float) = Offset(pile.x(i).dp.toPx(), (pile.edge(pile.x(i)) + y).dp.toPx())
+    val top = at.map { point(it, -pile.shown[it]) }
+    // The snow from its top down to [y] below the card's edge.
+    fun body(y: (Int) -> Float) = Path().apply {
+        smoothly(top, start = true)
+        smoothly(at.asReversed().map { point(it, y(it)) }, start = false)
+        close()
+    }
+    val whole = body { pile.hang(it) }
+    // The white ends a little above the blue underside, and closer to it where there's little snow.
+    val white = body { val deep = pile.shown[it] + pile.hang(it); pile.hang(it) - min(2.2f, deep * 0.45f) }
+    // a soft shadow on the card, the blue underside, the white body, and on light pages a thin blue-grey line on top so
+    // white snow reads on a light page
+    translate(top = 2.dp.toPx()) { drawPath(whole, Color.Black.copy(alpha = if (dark) 0.25f else 0.10f)) }
+    drawPath(whole, if (dark) Color(0xFF9FBBDD) else Color(0xFFC9DCF2))
+    drawPath(white, Color(0xFFFAFCFF))
+    val line = Path().apply { smoothly(top, start = true) }
     if (!dark) drawPath(line, Color(0xFFB4C6DC), style = Stroke(width = 1.dp.toPx()))
 }
 
@@ -303,11 +307,12 @@ internal object SnowSky {
             }
         }
         sincePiles += dt
-        if (sincePiles >= 1 / 30f) {
+        // Growing is slow, so half the frames will do; sliding needs them all.
+        if (sincePiles >= 1 / 30f || edges.any { it.pile?.sliding == true }) {
             for (e in edges) {
-                val changed = e.pile?.step(sincePiles) { x, y, radius ->
+                val changed = e.pile?.step(sincePiles) { x, y, radius, speed ->
                     if (clumps.size < 600) clumps += Clump(
-                        e.x + x, e.y + y, down.x * Random.nextFloat() * 110f, down.y * 20f - Random.nextFloat() * 45f, radius,
+                        e.x + x, e.y + y, speed * (0.6f + 0.4f * Random.nextFloat()), Random.nextFloat() * 70f - 35f, radius,
                     )
                 }
                 if (changed == true) e.version++

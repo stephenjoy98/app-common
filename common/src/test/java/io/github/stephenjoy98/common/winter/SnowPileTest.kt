@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,19 +45,38 @@ class SnowPileTest {
         }
     }
 
+    /** Where the middle of the snow is on the card. */
+    private fun SnowPile.middle() = (0 until columns).sumOf { (x(it) * shown[it]).toDouble() } / shown.sum()
+
     @Test
-    fun `it slides off at the low end first, all of it`() {
-        val pile = SnowPile(388f, 24f, seed = 5, level = 1f)
-        val clumps = mutableListOf<Float>()
-        pile.slideOff(toRight = true)
-        repeat(9) { pile.step(1 / 30f) { x, _, _ -> clumps += x } }
-        assertTrue("the right goes first", clumps.isNotEmpty() && clumps.all { it > pile.width / 2 })
-        repeat(60) { pile.step(1 / 30f) { x, _, _ -> clumps += x } }
-        assertTrue("clumps: ${clumps.size}", clumps.size > 40)
-        assertTrue("left on the card: ${pile.shown.max()}", pile.shown.max() < 0.05f)
-        assertFalse(pile.sliding)
-        pile.snowFor(30)
-        assertTrue("and it builds up again", pile.shown.average() > 1.0)
+    fun `it slides along the card in one piece and drops off the low end`() {
+        for (toRight in listOf(true, false)) for (width in listOf(388f, 72f)) {
+            val pile = SnowPile(width, 24f, seed = 5, level = 1f)
+            val high = pile.shown.max()
+            val clumps = mutableListOf<Float>()
+            pile.slideOff(toRight)
+            while (pile.sliding && abs(pile.middle() - width / 2) < width / 8) {
+                pile.step(1 / 60f) { x, _, _, speed -> clumps += x; assertEquals(toRight, speed > 0) }
+            }
+            assertEquals("towards the low end", toRight, pile.middle() > width / 2)
+            assertTrue("still as high: ${pile.shown.max()} of $high", pile.shown.max() > high * 0.8f)
+            var steps = 0
+            while (pile.sliding) { pile.step(1 / 60f) { x, _, _, _ -> clumps += x }; assertTrue(steps++ < 150) }
+            assertTrue("clumps: ${clumps.size}", clumps.size > width / 8)
+            assertTrue("only from the low end", clumps.all { if (toRight) it > width - 24 else it < 24 })
+            assertEquals("nothing left on the card", 0f, pile.shown.max(), 0f)
+            assertNull("nothing left to draw, not even at the corners", pile.covered())
+            pile.snowFor(30)
+            assertTrue("and it builds up again", pile.shown.average() > 0.5)
+        }
+    }
+
+    @Test
+    fun `a dusting too thin to see isn't drawn`() {
+        val pile = SnowPile(388f, 24f, seed = 5, level = 0.01f)
+        assertNull(pile.covered())
+        pile.snowFor(60)
+        assertTrue(pile.covered()!!.count() > pile.columns / 2)
     }
 
     private fun Down.held(ax: Float, ay: Float, rotation: Int = 0): Down {
