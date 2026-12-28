@@ -44,6 +44,12 @@ change reaches every app. README.md explains the contents and how apps include i
   `SettingRow`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith` and the apps list buzz by themselves, so apps
   must not wrap those clicks again. **No Vibration switch** (user, 2026-12-23: "Remove the vibration
   buttons"): the apps always buzz, unless the phone's own touch feedback is off.
+- **Haptics by Google's guides (user, 2026-12-28: "it is missing in some places in some apps. Follow these guidelines to design
+  better haptic engine"; "Duolingo has the best haptic experience of any app I have ever used")**: the rules and which kind when
+  are in [docs/HAPTICS.md](docs/HAPTICS.md); read it before adding a control. New: `STEP`/`EDGE` for drags (`slid`, `slidRange`,
+  `rememberNotches`), `GRAB`/`DROP`, `BURST` for confetti, `Haptics.toward` for a set filling up; `CONFIRM` and `DONE` rise.
+  Every slider gets `slid`. Duolingo publishes nothing on its haptics: rising good news and building towards the end of a set
+  are our reading of it. Tried in Confetti Lab first.
 - **Click handlers are lambdas (2026-12-28, from MedicRx, whose Save button did nothing)**: write `tapped { save() }`, not
   `tapped(onClick = ::save)`. Compose takes two references to one local function as equal and keeps the first, with the values it
   captured then. `tapped` and `switched` now take the latest anyway (`rememberLatest`, `LatestHandlerTest`), but a
