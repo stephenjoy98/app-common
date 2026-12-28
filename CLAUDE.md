@@ -21,8 +21,10 @@ change reaches every app. README.md explains the contents and how apps include i
 - heat-map passes its own orange `lightScheme` to `AppTheme` (its light theme was orange before app-common); every
   other app uses the neutral schemes.
 - **Progress in chat (user, 2026-12-24: "Show me the progress bar on every update and how long it will take when CI
-  finishes; add this too")**: every progress update to the user, for any app, starts with a 16-block bar, the percentage
-  and the time left, e.g. `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left (done ~08:31 UTC)`, then one line per job
+  finishes; add this too")**: every progress update to the user, for any app, starts with a bar of 20 blocks (5% each)
+  in backticks, which give it a background (user, 2026-12-28), the percentage
+  and the time left, e.g. `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM), in the time of the
+  user's own phone, never UTC (user, 2026-12-28: put `TZ=<their zone>` in front of the script), then one line per job
   (✓ done, … running, ✗ failed). While CI runs, get it from `python3 -I app-common/tools/ci_progress.py <owner/repo>
   <sha or branch>` (time left = the median of recent successful work-branch runs). For local work (a build, a
   feature) estimate the share done yourself and still show the bar.
@@ -64,8 +66,14 @@ change reaches every app. README.md explains the contents and how apps include i
 - Build: `./gradlew --no-daemon -q :common:assembleRelease :common:lintRelease` (`local.properties` sdk.dir=/opt/android-sdk).
 - **Winter theme (user, 2026-12-20, from a video; Waypoint mockup approved)**: `winter/Snow.kt`. In every app since
   2026-12-23 (user: "add the winter theme in app-common too"): `AppTheme` has `ProvideSnow`, `lookTiles` the switch; an
-  app only puts `Snowfall()` over its pages. Flakes are placed from the frame clock alone (no per-canvas
+  app only puts `Snowfall()` over its pages. Flakes are placed from `SnowSky` alone (no per-canvas
   state), so pages drawn at once show the same snow. `snowCap` draws after the content: put it outside the card's clip.
+  **2026-12-28 (user: smoother and lower piles, smaller flakes, "snow fall direction change when tilting the phone", past 60°
+  "have the snow fall off of the top of the card", "pile up slowly", "procedural generation"; tested in Confetti Lab first, "the
+  lightest app")**: `SnowPile.kt` is the behaviour (columns that flakes add to and that slump; `Down` = the tilt), `SnowSky` in
+  Snow.kt the one sky per app. Past 60° it slides along the card in one piece and drops off the low end ("Have the snow slide
+  off the top"); no snow left = nothing drawn (`covered()`), or its blue underside stays as a line in the corners. A page opened later starts with as much snow as has fallen since the app opened or last tipped.
+  A page that scrolls cuts off snow on a card at its very top: `snowRoom()`.
 - **Foldables and tablets, later (user, 2026-12-22: "we will adapt all these apps to folding phones and tablets sometime
   in the future"; the user has no foldable yet).** Not started, no date. Until then don't make it harder: no locked
   orientation, no sizes taken from one phone's screen, and pages that keep their state when the window changes size. The
@@ -101,3 +109,7 @@ change reaches every app. README.md explains the contents and how apps include i
   Recipes again until the user says so. "fix app icons from my apps list as it doesn't update the icons once it has been
   changed": icons were kept for a week; now `IconFile` asks GitHub with the ETag whenever About opens. When an app's
   launcher icon changes, change `icons/<id>.png` here too.
+- **Update notes (user, 2026-12-28: "The changelog in the update card is hard to scroll through and is not easily identifiable as
+  scrollable. Add a background and a scrollbar to it", then "Make the card a bit lighter")**: `changelog/UpdateNotes.kt`, mockup
+  `docs/design/update-notes.png`, approved, tried in Confetti Lab 1.5.0 first. In the other apps replace both `Text(notesText(release), …)`
+  (Updates page and update sheet; heat-map has `UpdatesSection` and `UpdateSheet`) with it and drop `notesText`.

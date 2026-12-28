@@ -162,7 +162,7 @@ Every progress update starts with a bar and the time left (the owner's rule, in 
 
 ```
 $ python3 -I app-common/tools/ci_progress.py stephenjoy98/toolkit claude/my-branch
-▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱ 51% · about 6 min left (done ~08:33 UTC)
+`▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱` 51% · about 6 min left (done ~8:33 AM)
   ✓ build 2m01s · … emulator (app) 3m53s · … emulator (links) 3m54s · … emulator (video) 3m53s · ✓ unit-tests 1m18s
 ```
 

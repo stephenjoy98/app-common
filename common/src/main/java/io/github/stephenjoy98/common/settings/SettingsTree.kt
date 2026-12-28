@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +34,8 @@ import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
 import io.github.stephenjoy98.common.haptics.tapped
 import io.github.stephenjoy98.common.theme.dynamicColorSupported
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
+import io.github.stephenjoy98.common.winter.LocalSnowRoomMade
+import io.github.stephenjoy98.common.winter.snowRoom
 import io.github.stephenjoy98.common.winter.winterTile
 
 /** The app's own sections in the middle of a [SettingsTree], in one or more groups. */
@@ -75,7 +78,7 @@ fun SettingsTree(
     middle: SettingsTreeScope.() -> Unit = {},
 ) {
     val own = SettingsTreeScope().apply(middle).groups
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    CompositionLocalProvider(LocalSnowRoomMade provides true) { Column(modifier.snowRoom(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (account != null) SettingsGroup(null) { tile(content = account) }
         SettingsGroup(null) { section(R.drawable.ic_palette, "Look and feel", "Theme, colours, winter", onOpen = onLook) }
         for (group in own) SettingsGroup(null, content = group)
@@ -87,7 +90,7 @@ fun SettingsTree(
             )
             section(R.drawable.ic_info, "About $appName", "Features, changelog, more apps", dot = aboutWaiting, onOpen = onAbout)
         }
-    }
+    } }
 }
 
 /**

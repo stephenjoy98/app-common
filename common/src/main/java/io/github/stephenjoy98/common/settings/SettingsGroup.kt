@@ -39,7 +39,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.theme.LocalExpressive
+import io.github.stephenjoy98.common.winter.LocalSnowRoomMade
 import io.github.stephenjoy98.common.winter.snowCap
+import io.github.stephenjoy98.common.winter.snowRoom
 
 /**
  * Collects the tiles of one [SettingsGroup]. The block runs while the group is composed, so it may read state and
@@ -73,7 +75,9 @@ fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: Settin
     val scope = SettingsGroupScope().apply(content)
     if (scope.tiles.isEmpty()) return
     val outer = if (LocalExpressive.current) 24.dp else 16.dp
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+    // Without a title the first tile can be at the very top of a page, which would cut off the snow on it.
+    val room = title == null && !LocalSnowRoomMade.current
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp).let { if (room) it.snowRoom() else it }) {
         if (title != null) {
             Text(
                 title,
