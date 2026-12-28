@@ -16,6 +16,7 @@ push ─┬─ build        assembleDebug (+ assembleRelease on main), uploads t
       │
       ├─ screenshots  needs: emulator, if: always(); merges every suite's       ~20 s
       │               results into one commit on ci-screenshots
+      ├─ emulator     needs: emulator suites; the one check main's rule asks for
       └─ publish      main only, needs: build + unit-tests; beta or stable release
 ```
 
@@ -65,6 +66,45 @@ Rules:
     ```
 13. **Quicker taps**: one UI dump per look (check that same tree for a "not responding" dialog instead of dumping
     twice), `shot` waits 2 s and `back` 1 s by default; pass a longer wait where a screen needs it.
+
+## One check for all suites
+
+`main`'s protection rule asks for checks named exactly `build` and `emulator`. The matrix makes `emulator (<suite>)`, so
+without the job below the rule is never met and every pull request shows as blocked (2026-12-27). Copy it into every app:
+
+```yaml
+  # One check named "emulator" for the whole matrix: main's protection rule asks for a check with exactly that name, and
+  # the suites above are called "emulator (…)". Passes only when every suite passed. A push that only touched docs skips
+  # the suites, so then the commit before it must have passed. If that one was never tested, run this workflow by hand
+  # on the branch, which always runs the suites. always(): a skipped job would count as passed.
+  emulator-passed:
+    name: emulator
+    needs: [build, emulator]
+    if: always() && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    steps:
+      - name: Did every suite pass?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.result }}
+          SUITES: ${{ needs.emulator.result }}
+          APP_CHANGED: ${{ needs.build.outputs.app_changed }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo "Build: $BUILD. Suites: $SUITES. App changed: $APP_CHANGED."
+          [ "$BUILD" = success ] || exit 1
+          if [ "$APP_CHANGED" = false ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE/check-runs?check_name=emulator" \
+              --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+            echo "Only docs changed. Passed emulator checks on $BEFORE: $passed."
+            [ "$passed" -gt 0 ]
+          else
+            [ "$SUITES" = success ]
+          fi
+```
 
 Results on the first runs (old single emulator → suites): Toolkit 12 → 8 min (with a new 5-minute video suite),
 Mycopi 15 → 8, Location Ticker 16 → 9½, Waypoint 18 → 11, Cookbook Recipes 9 → 7, before the snapshot cache was warm.
