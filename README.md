@@ -89,6 +89,9 @@ first four apps, Cookbook Recipes among them.
 
 ## Changing it
 
+Shared changes go through one chat, which also tells the apps when to update: [docs/ROLLOUT.md](docs/ROLLOUT.md).
+`python3 -I tools/app_versions.py` shows every app's version and how far behind app-common it is.
+
 1. Edit here, build: `./gradlew :common:assembleRelease :common:lintRelease :common:testReleaseUnitTest` (needs the Android SDK in
    `local.properties`).
 2. Push to `main`.

@@ -126,3 +126,8 @@ change reaches every app. README.md explains the contents and how apps include i
   `EmptyState`, which every app copied into its `ui/Common.kt`. An app's copy in its own package wins over a `*` import, so
   nothing breaks before it switches; switch by deleting the copy and importing `io.github.stephenjoy98.common.ui.*`. Toolkit
   1.4.1 did. Same look as before, so no mockup.
+- **One leader (owner, 2026-12-29: "All communications between other chat should go through you as you will be responsible for handling
+  communication, version tracking, and keeping all the other apps updated and insync with app-common repo. All changes to app-common
+  repo should go through this chat. Once, a feature is added and tested, you will instruct other chats to work on their respective
+  apps")**: the chat named "app-common" is the leader; how it works is in [docs/ROLLOUT.md](docs/ROLLOUT.md). An app's chat never pushes
+  or merges here: it asks the leader. Versions: `python3 -I tools/app_versions.py`.
