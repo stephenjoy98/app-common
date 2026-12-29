@@ -59,7 +59,7 @@ change reaches every app. README.md explains the contents and how apps include i
   used by waypoint app")**: `ui/Fields.kt`, mockup in MedicRx `docs/design/filled-fields-mockup.png` (A). `AppTextField` for
   every text box (outline, label in the outline, the cards' colour behind; the next shade in dialogs and sheets, which it
   finds out by itself), never a bare `OutlinedTextField`. `SearchField` for every search bar: Waypoint's filled pill, no
-  outline. MedicRx has them since 0.1.1; the other apps still have their own.
+  outline. Every app has `AppTextField`; Waypoint's own search card is the model for `SearchField`.
 - **Progress haptics (user, 2026-12-18: "whenever there is a progress bar on screen, provide a haptic feedback. If
   the progress bar is indeterminate provide a ticking feedback")**: next to every progress indicator that shows
   something happening (a download, a backup, an import; not bars that show counts, like "12 of 50 found"), put
@@ -125,7 +125,8 @@ change reaches every app. README.md explains the contents and how apps include i
 - **Basics (2026-12-28, Toolkit chat: "build the rest")**: `ui/Basics.kt` = `MaterialIcon`, `TipIconButton`, `WideAlertDialog`,
   `EmptyState`, which every app copied into its `ui/Common.kt`. An app's copy in its own package wins over a `*` import, so
   nothing breaks before it switches; switch by deleting the copy and importing `io.github.stephenjoy98.common.ui.*`. Toolkit
-  1.4.1 did. Same look as before, so no mockup.
+  1.4.1 did. Same look as before, so no mockup. 2026-12-29, asked for by the apps' chats: `TipIconButton(kind = …)`,
+  `WideAlertDialog(icon = …)`, and `BackButton`, `PageScaffold` and `SectionHeader`, which were word for word the same in seven apps.
 - **One leader (owner, 2026-12-29: "All communications between other chat should go through you as you will be responsible for handling
   communication, version tracking, and keeping all the other apps updated and insync with app-common repo. All changes to app-common
   repo should go through this chat. Once, a feature is added and tested, you will instruct other chats to work on their respective
