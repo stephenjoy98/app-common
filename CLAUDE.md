@@ -126,3 +126,8 @@ change reaches every app. README.md explains the contents and how apps include i
   `EmptyState`, which every app copied into its `ui/Common.kt`. An app's copy in its own package wins over a `*` import, so
   nothing breaks before it switches; switch by deleting the copy and importing `io.github.stephenjoy98.common.ui.*`. Toolkit
   1.4.1 did. Same look as before, so no mockup.
+- **Usernames (user, 2026-12-28: "once a username is created, it can be used across all our other apps"; then "Setup the cloudflare
+  service")**: `server/`, a Worker `app-usernames` with D1, live at https://app-usernames.stephenjoy98.workers.dev; its README has the
+  requests and rules. `PROJECTS` (the apps' Firebase project ids) and `PEPPER` are Worker secrets, never in the repo; never set `PEPPER`
+  again. Deploy as Toolkit's (`CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=… npm run deploy`). Never let a smoke test write
+  to it. The pages for it come here too, MedicRx 0.5.0 first (mockup there, `docs/design/username-mockup.png`).

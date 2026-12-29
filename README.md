@@ -4,6 +4,8 @@ Shared code for every Android app by [@stephenjoy98](https://github.com/stephenj
 Ticker (heat-map), Cookbook Recipes, Waypoint and Pulse. Change something here and every app picks it up at its next submodule
 update, so the apps keep one look.
 
+**Usernames**: `server/` is the small service that gives people one username for all the apps; see [its README](server/README.md).
+
 ## What's inside (`common/`, package `io.github.stephenjoy98.common`)
 
 | Package | What | Used as |
