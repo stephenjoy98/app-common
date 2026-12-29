@@ -130,4 +130,5 @@ change reaches every app. README.md explains the contents and how apps include i
   service")**: `server/`, a Worker `app-usernames` with D1, live at https://app-usernames.stephenjoy98.workers.dev; its README has the
   requests and rules. `PROJECTS` (the apps' Firebase project ids) and `PEPPER` are Worker secrets, never in the repo; never set `PEPPER`
   again. Deploy as Toolkit's (`CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=… npm run deploy`). Never let a smoke test write
-  to it. The pages for it come here too, MedicRx 0.5.0 first (mockup there, `docs/design/username-mockup.png`).
+  to it. The client and the pages are in `names/` (`Usernames`, `usernameSection`, `UsernameFormPage`, `UsernameContent`, `ShareAs`), MedicRx 0.5.0
+  first (mockup there, `docs/design/username-mockup.png`, approved). An app gives it a Firebase ID token and forgets the name on signing out.

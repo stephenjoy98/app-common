@@ -94,7 +94,11 @@ fun UsernameFormPage(names: Usernames, onClose: () -> Unit) {
     val haptic = rememberHaptic()
     val snackbar = remember { SnackbarHostState() }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        // Made in another app, and not known here yet: making one now would replace it.
+        if (first == null && names.refresh() && names.name.value != null) onClose()
+    }
     LaunchedEffect(name) {
         look = Look.None
         if (name.isEmpty() || name == first) return@LaunchedEffect
