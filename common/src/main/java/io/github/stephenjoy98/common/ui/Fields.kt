@@ -27,12 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -139,17 +142,25 @@ fun SearchField(
     container: Color = if (inPopup()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
     onSearch: (() -> Unit)? = null,
 ) {
-    val focus = LocalFocusManager.current
+    // Where the focus goes when the bar lets go of it: a place around the bar that shows nothing. Just clearing the focus isn't
+    // enough: after typing on a real keyboard Android gives it to the first thing that can have it, which is the bar again.
+    // It only takes the focus then, so a caller's own FocusRequester in [modifier] still reaches the bar.
+    val aside = remember { FocusRequester() }
+    var letGo by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val keyboard = WindowInsets.isImeVisible
     var hadKeyboard by remember { mutableStateOf(false) }
     LaunchedEffect(keyboard) {
         // Only when it goes away: at first it isn't there yet, and with a real keyboard it never is.
-        if (hadKeyboard && !keyboard && focused) focus.clearFocus()
+        if (hadKeyboard && !keyboard && focused) {
+            letGo = true
+            aside.requestFocus()
+        }
         hadKeyboard = keyboard
     }
     TextField(
-        value = query, onValueChange = onQuery, modifier = modifier.onFocusChanged { focused = it.isFocused }.fillMaxWidth(),
+        value = query, onValueChange = onQuery, modifier = modifier.focusRequester(aside).focusProperties { canFocus = letGo }.focusTarget()
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) letGo = false }.fillMaxWidth(),
         singleLine = true, shape = RoundedCornerShape(28.dp),
         placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
