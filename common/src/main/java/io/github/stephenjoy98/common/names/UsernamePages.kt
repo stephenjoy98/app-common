@@ -141,7 +141,7 @@ fun UsernameFormPage(names: Usernames, onClose: () -> Unit) {
         snackbarHost = { SwipeSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(if (first == null) "Create a username" else "Change your username", maxLines = 1) },
+                title = { Text(if (first == null) "Create a username" else "Change username", maxLines = 1) },
                 navigationIcon = { TipIconButton(R.drawable.ic_close, "Close", onClose) },
                 actions = { Button(tapped { take() }, Modifier.padding(end = 12.dp), enabled = ready) { Text(if (first == null) "Create" else "Change") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
