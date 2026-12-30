@@ -41,6 +41,8 @@ Rules:
    failure). Never more, and never skip a suite to get green.
    Keep the first try's output (`emulator-output/first-try`) instead of deleting it, or a failure that goes away can't be explained
    (Pulse, 2026-12-29).
+- `adb logcat -G 16M` before `adb logcat -c`: the emulator's log is small and drops its oldest lines, so what an app logged early in a long
+  suite (the haptics it played) looks missing. It happened to Location Ticker 2.86.2.
 
 ## Six more speed-ups (tried on Toolkit, 2026-12-24; in every app since)
 
