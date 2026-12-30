@@ -43,6 +43,9 @@ Rules:
    (Pulse, 2026-12-29).
 8. `adb logcat -G 16M` before `adb logcat -c`: the emulator's log is small and drops its oldest lines, so what an app logged early in a long
    suite (the haptics it played) looks missing. It happened to Location Ticker 2.86.2.
+9. **A look at the screen that failed leaves the old one.** When `uiautomator dump` fails, the `ui.xml` before it is still there: delete it
+   before each look, and look again if there's none. On a busy emulator Android also finishes a swipe back well after `input swipe`
+   returns; logcat says when (`ShellBackPreview: finishBackNavigation`).
 
 ## Six more speed-ups (tried on Toolkit, 2026-12-24; in every app since)
 

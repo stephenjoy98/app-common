@@ -28,7 +28,12 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric draws real pages in PredictiveBackPagesTest.
         unitTests.isIncludeAndroidResources = true
-        // Robolectric downloads a whole Android for it. Once here is enough: not again in the build of every app.
+        // It downloads a whole Android for that, by itself: from Google's copy of Maven Central, as the real one refuses machines that ask often.
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        }
+        // Running it here is enough: not again in the build of every app.
         if (rootDir != projectDir.parentFile) unitTests.all { it.exclude("**/PredictiveBackPagesTest*") }
     }
 }

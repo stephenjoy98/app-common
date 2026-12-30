@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.stephenjoy98.common.ui.AppSheet
 import io.github.stephenjoy98.common.R
+import io.github.stephenjoy98.common.localization.Dates
 import io.github.stephenjoy98.common.haptics.tapped
 import io.github.stephenjoy98.common.theme.effectsSpring
 import java.time.LocalDate
@@ -44,9 +45,9 @@ import androidx.compose.animation.togetherWith
 /** How many changes the short What's new lists before "and N more". */
 private const val SHORT_MAX = 6
 
-/** The release's date in the phone's own style ("Dec 21, 2026"), or as written when it isn't a date. */
+/** The release's date as chosen under Localization, or in the phone's own style ("Dec 21, 2026") in an app without that, or as written when it isn't a date. */
 fun Release.dateLabel(): String? =
-    date?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(it) }
+    date?.let { runCatching { LocalDate.parse(it).let { d -> if (Dates.chosenHere) Dates.show(d) else d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) } }.getOrDefault(it) }
 
 /** One release in full: "Version x.y.z · date", then each section's notes as bullets. */
 @Composable
@@ -86,7 +87,7 @@ private fun sectionIcon(title: String) = when (title.lowercase()) {
 @Composable
 fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
     var full by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         // The notes scroll; the buttons stay under them, in sight however long All the notes is.
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
           Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

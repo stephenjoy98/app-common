@@ -84,6 +84,14 @@ class PredictiveBackPagesTest {
         tap(); assertEquals(listOf(1), taps)
     }
 
+    /** The finger is up, but Android hasn't told the app yet: the page is still on top, and mustn't change a setting as it goes. */
+    @Test fun heldPageTakesNoTaps() {
+        show(1, 2); pull(0.3f)
+        tap(); assertEquals(emptyList<Int>(), taps)
+        ui { dispatcher.onBackPressed() }
+        tap(); assertEquals(listOf(1), taps)
+    }
+
     @Test fun tapRightAfterTheButtonReachesThePageShown() {
         show(1, 2); ui { dispatcher.onBackPressed() }
         repeat(6) { tap() }; assertEquals(List(6) { 1 }, taps)

@@ -16,7 +16,7 @@ class BeatsTest {
             assertTrue("$h", h.beats.all { it.strength in 0.2f..1f && it.after >= 0 })
             assertTrue("$h lasts ${h.beats.lasts} ms", h.beats.lasts <= if (h == Haptic.BURST) 1000 else 600)
         }
-        for (h in listOf(Haptic.TAP, Haptic.SELECT, Haptic.ON, Haptic.STEP, Haptic.EDGE)) assertTrue("$h", h.beats.lasts <= 20)
+        for (h in listOf(Haptic.TAP, Haptic.SELECT, Haptic.STEP)) assertTrue("$h", h.beats.lasts <= 20)
     }
 
     @Test
@@ -24,6 +24,27 @@ class BeatsTest {
         fun force(h: Haptic) = h.beats.sumOf { (it.strength * it.touch.lasts).toDouble() }
         val order = listOf(Haptic.STEP, Haptic.SELECT, Haptic.TAP, Haptic.ON, Haptic.CONFIRM, Haptic.REJECT)
         for ((a, b) in order.zipWithNext()) assertTrue("$a is fainter than $b", force(a) < force(b))
+    }
+
+    @Test
+    fun `a poor motor is spared touches and not outcomes`() {
+        for (h in listOf(Haptic.TAP, Haptic.SELECT, Haptic.ON, Haptic.OFF, Haptic.STEP, Haptic.DROP)) assertTrue("$h", h.beats.light)
+        for (h in listOf(Haptic.CONFIRM, Haptic.REJECT, Haptic.DONE, Haptic.WARNING, Haptic.READY)) assertFalse("$h", h.beats.light)
+    }
+
+    @Test
+    fun `a bar that fills in leaps is felt at every step`() {
+        val bar = ProgressSteps(10)
+        assertEquals("only sets the start", null, bar.next(0f))
+        assertTrue(bar.waiting)
+        assertEquals((1..10).map { it / 10f }, generateSequence { bar.next(1f) }.toList())
+        assertFalse(bar.waiting)
+        assertEquals("starting over", null, bar.next(0f))
+        assertEquals(0.1f, bar.next(0.15f)!!, 0.001f)
+        assertEquals("the same step", null, bar.next(0.19f))
+        assertEquals("half full when it appears", null, ProgressSteps(10).next(0.5f))
+        val each = (0..20).mapNotNull { progressBeats(it / 20f).single().strength }
+        assertEquals(each.sorted().distinct(), each)
     }
 
     @Test

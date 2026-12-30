@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
  * swiped from; the page it goes back to waits behind it, darkened. Letting go finishes the move from where the gesture left it,
  * and cancelling springs it back. Going forward slides the new page in on the spatial spring.
  *
- * Only [current] ever takes touches: right after going back, a tap reaches the page shown, though the one just left is still fading.
+ * Only [current] ever takes touches, and not while a back gesture holds it: right after going back, a tap reaches the page shown, though the one just left is still fading.
  *
  * [current] is the page shown (any value with equals, e.g. the top of the app's stack, or null for its tabs);
  * [previous] is what Back goes to when [canGoBack]; [onBack] pops it. [backwards] says the last change of [current]
@@ -77,6 +77,9 @@ fun <T> PredictiveBackPages(
     // How far the page on top is pulled, 0 to 1, and how far it has faded once it's let go.
     val held = remember { Animatable(0f) }
     val gone = remember { Animatable(0f) }
+    // Whether a back gesture holds the page on top. Then it takes no touches: Android tells the app a moment after the finger is up, and
+    // a tap in that moment would still press something on the page that's leaving.
+    var pulling by remember { mutableStateOf(false) }
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
     // Which way the next page goes over or under the others: a page further back has a lower one, however often Back is used in a row.
     var level by remember { mutableFloatStateOf(0f) }
@@ -124,11 +127,13 @@ fun <T> PredictiveBackPages(
             events.collect { e ->
                 if (to == from) return@collect
                 edge = e.swipeEdge
-                if (!started) { started = true; startBack(from, to, dim = true) }
+                if (!started) { started = true; pulling = true; startBack(from, to, dim = true) }
                 held.snapTo(e.progress)
             }
+            pulling = false
             latestOnBack()
         } catch (e: CancellationException) {
+            pulling = false
             // Cancelled: spring back to the page that stays.
             if (started) scope.launch {
                 held.animateTo(0f, shrink)
@@ -161,7 +166,7 @@ fun <T> PredictiveBackPages(
         Box(
             Modifier.fillMaxSize()
                 .drawnFromAside(leaving && page != current)
-                .then(if (page != current) Modifier.takesNoTouches() else Modifier)
+                .then(if (page != current || pulling) Modifier.takesNoTouches() else Modifier)
                 .graphicsLayer {
                     if (!leaving) return@graphicsLayer
                     val by = held.value
@@ -190,7 +195,7 @@ fun <T> PredictiveBackPages(
 /** The page on top while going back, and whether the one behind is darkened: only under a gesture, as it would flash with a button. */
 private class Leaving<T>(val page: T, val dim: Boolean)
 
-/** Uses up every touch before anything inside gets it: for a page under the one shown. */
+/** Uses up every touch before anything inside gets it: for a page under the one shown, or one held by a back gesture. */
 private fun Modifier.takesNoTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
 }
