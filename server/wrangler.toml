@@ -1,0 +1,24 @@
+# Cloudflare Worker for the usernames of every app by @stephenjoy98. See README.md for setup.
+name = "app-usernames"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+# PROJECTS and PEPPER are secrets (npx wrangler secret put ...), see README.md.
+
+# Requests aren't logged: they'd say who shares what.
+[observability]
+enabled = false
+
+[triggers]
+crons = ["17 9 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "app-usernames"
+database_id = "2ef1054f-f3fe-47b2-91ea-ebb19eeba56a"
+
+# Requests a minute, by person: enough to check a name with every letter typed.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

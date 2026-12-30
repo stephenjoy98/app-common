@@ -148,3 +148,13 @@ change reaches every app. README.md explains the contents and how apps include i
   "once approved and tested, move it to app-common"; then "Localization … work[s] as intended, move localization just above Updates")**:
   `localization/` and `sharing/`, from MedicRx, with the keys it stored under. Languages and units belong on this page too, once there are
   any. Only harmless choices may be shared: any app on the phone can read them.
+- **Usernames (user, 2026-12-28: "once a username is created, it can be used across all our other apps"; then "Setup the cloudflare
+  service")**: `server/`, a Worker `app-usernames` with D1, live at https://app-usernames.stephenjoy98.workers.dev; its README has the
+  requests and rules. `PROJECTS` (the apps' Firebase project ids) and `PEPPER` are Worker secrets, never in the repo; never set `PEPPER`
+  again. Deploy as Toolkit's (`CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=… npm run deploy`). Never let a smoke test write
+  to it. The client and the pages are in `names/` (`Usernames`, `usernameSection`, `UsernameFormPage`, `UsernameContent`, `ShareAs`), MedicRx 0.5.0
+  first (mockup there, `docs/design/username-mockup.png`, approved). An app gives it a Firebase ID token and forgets the name on signing out.
+  **Lookups are limited (user, 2026-12-30: "Use 1 as we can later credit the users for contributions, sort of like top contributors")**: names on an
+  item only with a sign-in and 300 a day a person, as anybody could otherwise try every barcode and piece together what a name is on, which in
+  MedicRx is somebody's medicines. Sharing starts as Anonymous. Top contributors, later: only counts, never which items, and only of people who
+  chose to be on it.

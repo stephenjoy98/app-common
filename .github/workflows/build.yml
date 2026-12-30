@@ -22,3 +22,17 @@ jobs:
           restore-keys: robolectric-
       - name: Build and test the library
         run: ./gradlew --no-daemon :common:assembleRelease :common:lintRelease :common:testReleaseUnitTest
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check the usernames service
+        run: npm run check && npm test
