@@ -39,6 +39,8 @@ Rules:
    its pull request already checked, so main only builds, tests and publishes.
 7. A flaky emulator download gets one second try inside the same job (`continue-on-error` + a step that runs on
    failure). Never more, and never skip a suite to get green.
+   Keep the first try's output (`emulator-output/first-try`) instead of deleting it, or a failure that goes away can't be explained
+   (Pulse, 2026-12-29).
 
 ## Six more speed-ups (tried on Toolkit, 2026-12-24; in every app since)
 
