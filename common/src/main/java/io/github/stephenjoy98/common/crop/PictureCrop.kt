@@ -83,6 +83,7 @@ private val NEAR = 13.dp
 /**
  * Shows [picture] in a frame of [shape] to pinch and drag. "Use it" gives [onUse] the part in the frame, its longer side at most [longSide] pixels and never enlarged, and buzzes when
  * [onUse] is through; [onUse] runs on a background thread, so it can save the picture right there. Then comes [onDone].
+ * An [onUse] that can fail says so with [worked], asked right after it: false plays [Haptic.REJECT] instead, and [onDone] tells the person why.
  *
  * Thin lines at each third and dashed ones through the middle help to line it up; they aren't in the result. Close to the middle the picture is pulled there,
  * and that line turns green ([Centring]).
@@ -103,6 +104,7 @@ fun PictureCropSheet(
     source: String? = null,
     mayShrink: Boolean = true,
     background: Color = Color.White,
+    worked: () -> Boolean = { true },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -178,7 +180,7 @@ fun PictureCropSheet(
                             android.graphics.Canvas(out).apply { drawColor(background.toArgb()); drawBitmap(picture, place, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) }
                             onUse(out)
                         }
-                        Haptics.play(context, Haptic.CONFIRM)
+                        Haptics.play(context, if (worked()) Haptic.CONFIRM else Haptic.REJECT)
                         onDone()
                     }
                 }) { Text(words.use) }

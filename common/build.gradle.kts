@@ -6,6 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Whether app-common is built by itself, not as part of an app. Tests that need Robolectric are in src/testAlone and only run then: its
+// libraries are large, and Maven Central refuses (429) machines that ask often, which failed apps' builds for a test they don't need.
+val alone = rootDir == projectDir.parentFile
+
 android {
     namespace = "io.github.stephenjoy98.common"
     compileSdk = 36
@@ -27,15 +31,14 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Robolectric draws real pages in PredictiveBackPagesTest.
-        unitTests.isIncludeAndroidResources = true
+        unitTests.isIncludeAndroidResources = alone
         // It downloads a whole Android for that, by itself: from Google's copy of Maven Central, as the real one refuses machines that ask often.
         unitTests.all {
             it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
             it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
-        // Running it here is enough: not again in the build of every app.
-        if (rootDir != projectDir.parentFile) unitTests.all { it.exclude("**/PredictiveBackPagesTest*") }
     }
+    if (alone) sourceSets.getByName("test").java.srcDir("src/testAlone/java")
 }
 
 kotlin {
@@ -58,9 +61,11 @@ dependencies {
     // built with the apps' Kotlin 2.2.21; 0.3 needs Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12.
     implementation("top.ltfan.multihaptic:multihaptic-core:0.2.2")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.16")
-    testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    // Its manifest has the empty activity the pages are shown in. For tests only: it must not reach the apps.
-    testImplementation("androidx.compose.ui:ui-test-manifest")
+    if (alone) {
+        testImplementation("org.robolectric:robolectric:4.16")
+        testImplementation(composeBom)
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        // Its manifest has the empty activity the pages are shown in.
+        testImplementation("androidx.compose.ui:ui-test-manifest")
+    }
 }

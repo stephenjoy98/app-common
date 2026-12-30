@@ -46,6 +46,8 @@ Rules:
 9. **A look at the screen that failed leaves the old one.** When `uiautomator dump` fails, the `ui.xml` before it is still there: delete it
    before each look, and look again if there's none. On a busy emulator Android also finishes a swipe back well after `input swipe`
    returns; logcat says when (`ShellBackPreview: finishBackNavigation`).
+10. **Pictures go with the last code change, not after it.** A docs-only push cancels the emulator run before it and then skips the
+   emulator, so nothing has been tested (Pulse, 2026-12-30).
 
 ## Six more speed-ups (tried on Toolkit, 2026-12-24; in every app since)
 
