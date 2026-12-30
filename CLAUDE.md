@@ -144,3 +144,7 @@ change reaches every app. README.md explains the contents and how apps include i
   REJECT at the end). `ProgressHaptics` goes in 20 steps now, not 10. Tried in Confetti Lab first.
 - **Sort arrows (user, 2026-12-29, in MedicRx's chat: "Atoz gets a down arrow and ztoa gets an up")**: in a sort list the arrow points down for an
   order's usual way (A to Z, soonest first, newest first) and up when it's reversed. The same in any app that gets one.
+- **Localization (user, 2026-12-29, in MedicRx: "Show YYYY-MM-DD by default", "just a single toggle for sharing common for all the settings",
+  "once approved and tested, move it to app-common"; then "Localization … work[s] as intended, move localization just above Updates")**:
+  `localization/` and `sharing/`, from MedicRx, with the keys it stored under. Languages and units belong on this page too, once there are
+  any. Only harmless choices may be shared: any app on the phone can read them.

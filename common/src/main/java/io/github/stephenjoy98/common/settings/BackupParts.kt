@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.R
+import io.github.stephenjoy98.common.localization.Dates
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
 import io.github.stephenjoy98.common.haptics.rememberHaptic
@@ -112,6 +113,7 @@ fun backupStatus(context: Context, last: Long): String {
     return "Last backup: " + when {
         day == today -> format(DateUtils.FORMAT_SHOW_TIME)
         day > today.minusDays(6) -> format(DateUtils.FORMAT_SHOW_WEEKDAY) + ", " + format(DateUtils.FORMAT_SHOW_TIME)
+        Dates.chosenHere -> Dates.show(day)
         else -> format(DateUtils.FORMAT_SHOW_DATE)
     }
 }

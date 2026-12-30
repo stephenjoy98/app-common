@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
 import io.github.stephenjoy98.common.haptics.tapped
+import io.github.stephenjoy98.common.localization.Localization
 import io.github.stephenjoy98.common.theme.dynamicColorSupported
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.winter.LocalSnowRoomMade
@@ -62,7 +63,8 @@ fun SettingsGroupScope.section(
  *    an app without one, which then starts with Look and feel.
  * 2. Look and feel, a page with [lookTiles].
  * 3. The app's own sections, [middle].
- * 4. Updates and About, last.
+ * 4. Localization, with [onLocalization]: a page with `LocalizationTiles` (user, 2026-12-29: "just above Updates").
+ * 5. Updates and About, last.
  *
  * Put it in a page that scrolls. The app keeps its own page stack: each callback opens a page, and Back from it returns
  * here. [updateStatus] is a short line such as "Up to date", [updateWaiting] shows a dot for a version to install, and
@@ -75,6 +77,7 @@ fun SettingsTree(
     modifier: Modifier = Modifier,
     account: (@Composable () -> Unit)? = null,
     aboutWaiting: Boolean = false,
+    onLocalization: (() -> Unit)? = null,
     middle: SettingsTreeScope.() -> Unit = {},
 ) {
     val own = SettingsTreeScope().apply(middle).groups
@@ -82,6 +85,9 @@ fun SettingsTree(
         if (account != null) SettingsGroup(null) { tile(content = account) }
         SettingsGroup(null) { section(R.drawable.ic_palette, "Look and feel", "Theme, colours, winter", onOpen = onLook) }
         for (group in own) SettingsGroup(null, content = group)
+        if (onLocalization != null) SettingsGroup(null) {
+            section(R.drawable.ic_language, "Localization", Localization.summary, new = Localization.new, onOpen = onLocalization)
+        }
         SettingsGroup(null) {
             section(
                 // "Couldn't check for updates: <the network's own words>": the reason is on the Updates page.
