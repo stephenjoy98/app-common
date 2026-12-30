@@ -142,3 +142,5 @@ change reaches every app. README.md explains the contents and how apps include i
   progress bar in the update sheet, no vibration when any sheet pulls up to view")**: patterns in `Beats.kt` a step up; `AppSheet` in
   place of every `ModalBottomSheet`; `DownloadHaptics` for updates (every step of a quick download, a tick while it connects, READY or
   REJECT at the end). `ProgressHaptics` goes in 20 steps now, not 10. Tried in Confetti Lab first.
+- **Sort arrows (user, 2026-12-29, in MedicRx's chat: "Atoz gets a down arrow and ztoa gets an up")**: in a sort list the arrow points down for an
+  order's usual way (A to Z, soonest first, newest first) and up when it's reversed. The same in any app that gets one.

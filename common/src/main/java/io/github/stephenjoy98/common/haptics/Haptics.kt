@@ -199,7 +199,8 @@ fun ProgressHaptics(progress: Float?, steps: Int = 20) {
 }
 
 /**
- * [ProgressHaptics] for a download with an outcome: [Haptic.READY] when it's [done], [Haptic.REJECT] when it [failed].
+ * [ProgressHaptics] for a download with an outcome: [Haptic.READY] when it's [done], [Haptic.REJECT] when it [failed],
+ * then or later, as when Android refuses to install it.
  * [progress] is null when nothing is being downloaded. Call it whether or not there's a bar just now (outside the `when`
  * or `if` that shows it), as it has to be there still when the download ends.
  */
@@ -207,12 +208,14 @@ fun ProgressHaptics(progress: Float?, steps: Int = 20) {
 fun DownloadHaptics(progress: Float?, done: Boolean, failed: Boolean) {
     val context = LocalView.current.context
     ProgressHaptics(progress)
-    val going = remember { booleanArrayOf(false) }
+    // What it was before: something being downloaded, or downloaded and waiting to be used.
+    val was = remember { booleanArrayOf(false, false) }
     LaunchedEffect(progress != null, done, failed) {
-        if (progress != null) { going[0] = true; return@LaunchedEffect }
-        if (going[0] && done) Haptics.play(context, Haptic.READY)
-        if (going[0] && failed) Haptics.play(context, Haptic.REJECT)
-        going[0] = false
+        val (going, ready) = was
+        if (going && done) Haptics.play(context, Haptic.READY)
+        if ((going || ready) && failed) Haptics.play(context, Haptic.REJECT)
+        was[0] = progress != null
+        was[1] = done
     }
 }
 
