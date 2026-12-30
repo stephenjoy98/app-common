@@ -24,7 +24,13 @@ android {
     }
 
     // Compose's runtime traces what it does; in unit tests that Android call may do nothing.
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // Robolectric draws real pages in PredictiveBackPagesTest.
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads a whole Android for it. Once here is enough: not again in the build of every app.
+        if (rootDir != projectDir.parentFile) unitTests.all { it.exclude("**/PredictiveBackPagesTest*") }
+    }
 }
 
 kotlin {
@@ -47,4 +53,9 @@ dependencies {
     // built with the apps' Kotlin 2.2.21; 0.3 needs Kotlin 2.3, 0.4 Kotlin 2.4 and Compose 1.12.
     implementation("top.ltfan.multihaptic:multihaptic-core:0.2.2")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    // Its manifest has the empty activity the pages are shown in. For tests only: it must not reach the apps.
+    testImplementation("androidx.compose.ui:ui-test-manifest")
 }
