@@ -132,3 +132,5 @@ change reaches every app. README.md explains the contents and how apps include i
   repo should go through this chat. Once, a feature is added and tested, you will instruct other chats to work on their respective
   apps")**: the chat named "app-common" is the leader; how it works is in [docs/ROLLOUT.md](docs/ROLLOUT.md). An app's chat never pushes
   or merges here: it asks the leader. Versions: `python3 -I tools/app_versions.py`.
+- **Picture picker (user, 2026-12-29: "once approved, move it to app-common"; "Picture picker works as intended")**: `crop/`, built and approved
+  in MedicRx (mockups there: `docs/design/center-lines-mockup.png`, `crop-shapes-mockup.png`). Square, circle, rectangle of any ratio.
