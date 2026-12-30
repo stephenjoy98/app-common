@@ -31,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +59,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.common.ui.AppSheet
 import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.tapped
@@ -165,7 +165,7 @@ private fun AppDetailsSheet(app: CatalogApp, installedVersion: String?, onDismis
     val state = installs[app.id] ?: AppCatalog.Install.Idle
     val latest by produceState<AppCatalog.Latest?>(null, app.id) { value = AppCatalog.latest(app) }
     val newer = installedVersion != null && latest?.version?.let { AppCatalog.isNewer(it, installedVersion) } == true
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(app, 64.dp)
@@ -180,14 +180,10 @@ private fun AppDetailsSheet(app: CatalogApp, installedVersion: String?, onDismis
                 }
             }
             Text(app.description.ifEmpty { app.summary }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
-            // Ticks as it downloads; READY when it's done and Android's install screen comes up.
-            io.github.stephenjoy98.common.haptics.ProgressHaptics((state as? AppCatalog.Install.Downloading)?.fraction)
-            val waiting = state is AppCatalog.Install.Waiting
-            val wasWaiting = remember { booleanArrayOf(waiting) }
-            LaunchedEffect(waiting) {
-                if (waiting && !wasWaiting[0]) io.github.stephenjoy98.common.haptics.Haptics.play(context, io.github.stephenjoy98.common.haptics.Haptic.READY)
-                wasWaiting[0] = waiting
-            }
+            // Clicks as it downloads; READY when it's done and Android's install screen comes up.
+            io.github.stephenjoy98.common.haptics.DownloadHaptics(
+                (state as? AppCatalog.Install.Downloading)?.fraction, done = state is AppCatalog.Install.Waiting, failed = state is AppCatalog.Install.Failed,
+            )
             when (state) {
                 is AppCatalog.Install.Downloading -> LinearProgressIndicator(
                     progress = { state.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),

@@ -34,19 +34,19 @@ import top.ltfan.multihaptic.vibrator.Vibrator as MultiVibrator
  * looking. Pick by what the action means, not by which widget it is:
  */
 enum class Haptic {
-    /** A light tick. A button, a row, a link, a tile: anything that opens or does something ordinary. */
+    /** A firm click. A button, a row, a link, a tile: anything that opens or does something ordinary. */
     TAP,
-    /** A faint tick. One choice among several: a tab, a chip, a segmented button, a radio option, a slider step. */
+    /** A softer click. One choice among several: a tab, a chip, a segmented button, a radio option, a slider step. */
     SELECT,
-    /** One crisp click. Something switched or ticked on. */
+    /** A tick into a click. Something switched or ticked on. */
     ON,
-    /** Two ticks, the second softer: a step down. Something switched or ticked off (un-marked, unchecked). */
+    /** A click and a softer tick: a step down. Something switched or ticked off (un-marked, unchecked). */
     OFF,
     /** A single firm thud. A long press: a menu, a drag, a shortcut. */
     LONG_PRESS,
     /** Two clicks, the second stronger. Something that took a moment went through: saved, backed up, imported. */
     CONFIRM,
-    /** A slow swell. Asking first before something that can't be undone (the dialog appears). */
+    /** A slow swell into a click. Asking first before something that can't be undone (the dialog appears). */
     WARNING,
     /** Two heavy thuds. Something failed, or was deleted, reset or undone in bulk. */
     REJECT,
@@ -63,7 +63,7 @@ enum class Haptic {
      */
     REFRESHED,
     /**
-     * A soft tick, much fainter than the rest as it comes often: a notch passed while dragging a slider, a dial or along a
+     * A tick, fainter than the rest as it comes often: a notch passed while dragging a slider, a dial or along a
      * graph. [slid] and [HapticNotches] play it.
      */
     STEP,
@@ -73,6 +73,8 @@ enum class Haptic {
     GRAB,
     /** A settling click. What was dragged was let go and stays there. */
     DROP,
+    /** A quick lift that lands. A sheet slides up into view: [SheetHaptics] and `AppSheet` play it. */
+    SHEET,
     /** A pop and a patter that dies away, for as long as confetti flies: play it at the moment it bursts. */
     BURST,
 }
@@ -108,7 +110,7 @@ object Haptics {
     }
 
     /** Plays [h], unless the phone's touch feedback is off. Safe to call from anywhere. */
-    fun play(context: Context, h: Haptic) = play(context, h.beats, h.name, often = h == Haptic.STEP)
+    fun play(context: Context, h: Haptic) = play(context, h.beats, h.name, often = h == Haptic.STEP || h == Haptic.SHEET)
 
     /**
      * Plays [beats]. [often] is for ticks that come in quick succession: they're left out when they'd run together into a
@@ -157,11 +159,11 @@ object Haptics {
 }
 
 /**
- * One step of a progress bar filling, at [fraction] (0..1): a tick that grows from faint to firm as it fills.
+ * One step of a progress bar filling, at [fraction] (0..1): a click that gets firmer as it fills.
  * [ProgressHaptics] calls it at each step; call it directly for progress that isn't on screen as Compose state.
  */
 fun Haptics.progress(context: Context, fraction: Float) {
-    play(context, listOf(Beat(Touch.TICK, 0.35f + 0.65f * fraction.coerceIn(0f, 1f))), "progress", often = true)
+    play(context, progressBeats(fraction), "progress", often = true)
 }
 
 /**
@@ -173,37 +175,79 @@ fun Haptics.toward(context: Context, done: Int, of: Int) {
 }
 
 /**
- * Ticks as a progress bar fills (a download, an import): once each time [progress] passes another 1/[steps] of the
- * way, faint at the start and firm near the end ([Haptics.progress]). Null (nothing in progress) or a value that goes
- * back starts over. Put it next to the bar, or wherever the progress is known while the app is open.
+ * Clicks as a progress bar fills (a download, an import): once each time [progress] passes another 1/[steps] of the
+ * way, firmer and firmer ([Haptics.progress]). None is left out when it fills in leaps, and while it's still at nothing it ticks
+ * like [IndeterminateHaptics]. Null (nothing in progress) starts over. Put it next to the bar, or wherever the
+ * progress is known while the app is open. For a download that ends in something, [DownloadHaptics].
  */
 @Composable
-fun ProgressHaptics(progress: Float?, steps: Int = 10) {
+fun ProgressHaptics(progress: Float?, steps: Int = 20) {
     val context = LocalView.current.context
-    val last = remember { intArrayOf(-1) }
-    LaunchedEffect(progress) {
-        if (progress == null) { last[0] = -1; return@LaunchedEffect }
-        val step = (progress.coerceIn(0f, 1f) * steps).toInt()
-        if (step < last[0]) last[0] = -1
-        // The first value only sets the start, so a bar that appears half full doesn't buzz.
-        if (last[0] >= 0 && step > last[0] && step in 1 until steps) Haptics.progress(context, step.toFloat() / steps)
-        last[0] = step
+    val now = remember { mutableStateOf(progress) }.apply { value = progress }
+    LaunchedEffect(progress == null, steps) {
+        val felt = ProgressSteps(steps)
+        var quiet = 0L
+        while (true) {
+            val at = now.value ?: return@LaunchedEffect
+            val step = felt.next(at)
+            if (step != null) Haptics.progress(context, step)
+            if (step != null || !felt.waiting) quiet = 0L else quiet += STEP_MS
+            if (quiet >= STILL_MS) { quiet = 0L; Haptics.stillGoing(context) }
+            delay(STEP_MS)
+        }
+    }
+}
+
+/**
+ * [ProgressHaptics] for a download with an outcome: [Haptic.READY] when it's [done], [Haptic.REJECT] when it [failed].
+ * [progress] is null when nothing is being downloaded. Call it whether or not there's a bar just now (outside the `when`
+ * or `if` that shows it), as it has to be there still when the download ends.
+ */
+@Composable
+fun DownloadHaptics(progress: Float?, done: Boolean, failed: Boolean) {
+    val context = LocalView.current.context
+    ProgressHaptics(progress)
+    val going = remember { booleanArrayOf(false) }
+    LaunchedEffect(progress != null, done, failed) {
+        if (progress != null) { going[0] = true; return@LaunchedEffect }
+        if (going[0] && done) Haptics.play(context, Haptic.READY)
+        if (going[0] && failed) Haptics.play(context, Haptic.REJECT)
+        going[0] = false
     }
 }
 
 /**
  * Ticks steadily while an indeterminate progress indicator (a spinner, a bar with no amount) is on screen, so you
- * can feel that something is still going on: a faint tick every [intervalMs]. Put it next to the indicator, inside
+ * can feel that something is still going on: a tick every [intervalMs]. Put it next to the indicator, inside
  * the same `if`; it stops when it leaves the composition.
  */
 @Composable
-fun IndeterminateHaptics(intervalMs: Long = 800) {
+fun IndeterminateHaptics(intervalMs: Long = STILL_MS) {
     val context = LocalView.current.context
     LaunchedEffect(Unit) {
         while (true) {
-            kotlinx.coroutines.delay(intervalMs)
-            Haptics.progress(context, 0f)
+            delay(intervalMs)
+            Haptics.stillGoing(context)
         }
+    }
+}
+
+private fun Haptics.stillGoing(context: Context) = play(context, stillGoing, "still going", often = true)
+
+/** How far apart the clicks of a bar that fills in leaps are, in ms. */
+private const val STEP_MS = 60L
+private const val STILL_MS = 800L
+
+/**
+ * [Haptic.SHEET] when a sheet slides up into view. `AppSheet` has it; put it in a sheet that is drawn some other way. It waits
+ * for the click of the button that opened the sheet, and leaves out its own if something that means more is playing.
+ */
+@Composable
+fun SheetHaptics() {
+    val context = LocalView.current.context
+    LaunchedEffect(Unit) {
+        delay(STEP_MS)
+        Haptics.play(context, Haptic.SHEET)
     }
 }
 

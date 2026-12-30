@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.stephenjoy98.common.ui.AppSheet
 import io.github.stephenjoy98.common.R
 import io.github.stephenjoy98.common.haptics.tapped
 import io.github.stephenjoy98.common.theme.effectsSpring
@@ -86,7 +86,7 @@ private fun sectionIcon(title: String) = when (title.lowercase()) {
 @Composable
 fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
     var full by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         // The notes scroll; the buttons stay under them, in sight however long All the notes is.
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
           Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

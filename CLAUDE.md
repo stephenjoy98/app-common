@@ -138,3 +138,7 @@ change reaches every app. README.md explains the contents and how apps include i
   page solid under the finger, smaller, with the page behind darkened; a tap right after Back reaches the page shown at once. Written
   and tested in MedicRx, with `PredictiveBackPagesTest` (Robolectric) here. A page with a map or camera (SurfaceView) that is left is gone
   at once instead of fading.
+- **Stronger haptics, sheets and downloads (user, 2026-12-29: "make the vibrations stronger … missed vibrations when there is a
+  progress bar in the update sheet, no vibration when any sheet pulls up to view")**: patterns in `Beats.kt` a step up; `AppSheet` in
+  place of every `ModalBottomSheet`; `DownloadHaptics` for updates (every step of a quick download, a tick while it connects, READY or
+  REJECT at the end). `ProgressHaptics` goes in 20 steps now, not 10. Tried in Confetti Lab first.
