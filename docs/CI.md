@@ -176,3 +176,6 @@ The expected length is the median of the repository's last successful work-branc
 
 - Build and unit tests together: `./gradlew --no-daemon -q assembleDebug testDebugUnitTest`.
 - There's no emulator in Claude's cloud container (no KVM): push, then read the `ci-screenshots` branch.
+9. **A look at the screen that failed leaves the old one.** When `uiautomator dump` fails, the `ui.xml` before it is still there: delete it
+   before each look, and look again if there's none. On a busy emulator Android also finishes a swipe back well after `input swipe`
+   returns; logcat says when (`ShellBackPreview: finishBackNavigation`).
