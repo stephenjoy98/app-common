@@ -5,11 +5,20 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
+import androidx.core.view.children
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import io.github.stephenjoy98.common.settings.SettingRow
@@ -111,5 +120,37 @@ class PicturesTest {
         rule.onNodeWithText("Type its name first").assertExists()
         rule.onNodeWithText("Find on Google Images").performClick()
         assertEquals(emptyList<String>(), log)
+    }
+
+    @Test fun nothingGoesToGoogleBeforeTheSearch() {
+        ImageSearch.api = "https://example.invalid/?q="
+        rule.setContent { AppTheme(dark = true, dynamicColor = false, expressive = true) { ImageSearchPage(null, {}, { _, _ -> }) } }
+        rule.onNodeWithText("Search Google Images").assertExists()
+        assertEquals("typing alone", null, address())
+        rule.onNode(hasSetTextAction()).assertIsFocused().performTextInput("red tea & milk")
+        rule.waitForIdle()
+        assertEquals("typing alone", null, address())
+        rule.onNode(hasSetTextAction()).performImeAction()
+        rule.waitForIdle()
+        rule.onNodeWithText("Press and hold the picture you want").assertExists()
+        assertEquals("https://example.invalid/?q=red%20tea%20%26%20milk", address())
+        rule.onNode(hasSetTextAction()).performTextReplacement("coffee")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        rule.waitForIdle()
+        assertEquals("another search in the same page", "https://example.invalid/?q=coffee", address())
+    }
+
+    @Test fun searchesAtOnceForWhatItsGiven() {
+        ImageSearch.api = "https://example.invalid/?q="
+        rule.setContent { AppTheme(dark = true, dynamicColor = false, expressive = true) { ImageSearchPage("Tea 20 bags", {}, { _, _ -> }) } }
+        rule.onNodeWithText("Find on Google Images").assertExists()
+        rule.onNode(hasSetTextAction()).assertDoesNotExist()
+        assertEquals("https://example.invalid/?q=Tea%2020%20bags", address())
+    }
+
+    /** What the page's browser was last told to load; null if there's no browser. */
+    private fun address(): String? {
+        fun find(v: View): WebView? = v as? WebView ?: (v as? ViewGroup)?.children?.firstNotNullOfOrNull { find(it) }
+        return rule.runOnIdle { find(rule.activity.window.decorView)?.let { shadowOf(it).lastLoadedUrl } }
     }
 }

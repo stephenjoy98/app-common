@@ -23,7 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.stephenjoy98.common.R
@@ -35,6 +39,7 @@ import io.github.stephenjoy98.common.haptics.Haptics
 import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
 import io.github.stephenjoy98.common.haptics.ProgressHaptics
 import io.github.stephenjoy98.common.ui.BackButton
+import io.github.stephenjoy98.common.ui.EmptyState
 import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.ui.TipIconButton
@@ -57,37 +62,59 @@ private const val MAX_DOWNLOAD = 25 * 1024 * 1024
 private const val MAX_SIDE = 1440
 
 /**
- * "Find on Google Images", a page in the app: press and hold a picture to fit it in a frame. [onUse] gets the result, on a background thread, to be saved right
- * there; then come [onDone] and [onBack]. From MedicRx, which had it from Mycopi's "Find online".
+ * [ImageSearchPage], and then the picture fitted in a frame. [onUse] gets the result, on a background thread, to be saved right there; then come [onDone] and
+ * [onBack].
  *
- * Google gets [query] and what any website gets from a browser, and only when this page is opened. An app that uses it says so in its privacy text.
- *
- * @param editable whether the search can be changed: a search bar in place of the title
  * @param shape the frame; [longSide], [words], [mayShrink] and [worked] too are as in [PictureCropSheet]
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun FindPicturePage(
-    query: String,
+    query: String?,
     onBack: () -> Unit,
     onUse: (Bitmap) -> Unit,
     onDone: () -> Unit = {},
-    editable: Boolean = false,
+    editable: Boolean = query == null,
     shape: CropShape = CropShape.Square,
     longSide: Int = 800,
     words: CropWords = CropWords(),
     mayShrink: Boolean = true,
     worked: () -> Boolean = { true },
 ) {
+    var picked by remember { mutableStateOf<WebPicture?>(null) }
+    ImageSearchPage(query, onBack, { picture, source -> picked = WebPicture(picture, source) }, editable)
+    picked?.let { p ->
+        PictureCropSheet(
+            p.bitmap, onDismiss = { picked = null }, onUse = onUse, onDone = { picked = null; onDone(); onBack() },
+            source = p.source, shape = shape, longSide = longSide, words = words, mayShrink = mayShrink, worked = worked,
+        )
+    }
+}
+
+/**
+ * "Find on Google Images", a page in the app: press and hold a picture, and [onPicked] gets it, at most 1440 pixels on its longer side, with the site it's from
+ * ("example.com"). The page stays, so another one can be picked. From MedicRx, which had it from Mycopi's "Find online".
+ *
+ * Google gets the search and what any website gets from a browser, and only once there is a search. An app that uses this says so in its privacy text.
+ *
+ * @param query what to look for, or null to let the person type it: the page is empty then, with the keyboard up
+ * @param editable whether the search can be changed: a search bar in place of the title
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun ImageSearchPage(query: String?, onBack: () -> Unit, onPicked: (Bitmap, source: String) -> Unit, editable: Boolean = query == null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var search by rememberSaveable { mutableStateOf(query) }
+    // What's in the search bar, and what was last searched for: nothing goes to Google while typing.
+    var search by rememberSaveable { mutableStateOf(query.orEmpty()) }
+    var searched by rememberSaveable { mutableStateOf(query?.trim()?.ifEmpty { null }) }
+    val pickedNow by rememberUpdatedState(onPicked)
+    val keyboard = LocalSoftwareKeyboardController.current
+    val bar = remember { FocusRequester() }
     var web by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<WebPicture?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun use(src: String?, pageUrl: String?) {
@@ -98,20 +125,31 @@ fun FindPicturePage(
         scope.launch {
             val got = withContext(Dispatchers.IO) { runCatching { download(context, src, pageUrl) } }
             loading = false
-            got.onSuccess { picked = it }.onFailure { error = "Couldn't get that picture. Open it first, or try another one."; Haptics.play(context, Haptic.REJECT) }
+            got.onSuccess { pickedNow(it.bitmap, it.source) }.onFailure { error = "Couldn't get that picture. Open it first, or try another one."; Haptics.play(context, Haptic.REJECT) }
         }
     }
     BackHandler(enabled = canGoBack) { web?.goBack() }
 
     Scaffold(topBar = {
         TopAppBar(title = {
-            if (editable) SearchField(search, { search = it }, "Search for a picture", Modifier.fillMaxWidth(), onSearch = { if (search.isNotBlank()) web?.loadUrl(ImageSearch.url(search.trim())) })
+            // In here, as the bar isn't there yet when the page itself starts.
+            LaunchedEffect(Unit) { if (editable && searched == null) { bar.requestFocus(); keyboard?.show() } }
+            if (editable) SearchField(search, { search = it }, "Search for a picture", Modifier.focusRequester(bar), onSearch = {
+                val words = search.trim()
+                if (words.isNotEmpty()) { searched = words; error = null; web?.loadUrl(ImageSearch.url(words)); keyboard?.hide() }
+            })
             else Text("Find on Google Images")
         }, navigationIcon = { BackButton(onBack) }, actions = {
-            TipIconButton(R.drawable.ic_open_in_new, "Open in your browser", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web?.url ?: ImageSearch.url(search)))) } })
+            searched?.let { words ->
+                TipIconButton(R.drawable.ic_open_in_new, "Open in your browser", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web?.url ?: ImageSearch.url(words)))) } })
+            }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 12.dp)) {
+        val first = searched
+        if (first == null) EmptyState(
+            R.drawable.ic_image_search, "Search Google Images", "Type what you want a picture of, then press and hold the one you like", Modifier.padding(padding).imePadding(),
+        ) { Text("Google gets what you search for, as in a browser", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+        else Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 12.dp)) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (loading) { IndeterminateHaptics(); CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
@@ -151,19 +189,13 @@ fun FindPicturePage(
                                 else -> false
                             }
                         }
-                        loadUrl(ImageSearch.url(search))
+                        loadUrl(ImageSearch.url(first))
                         web = this
                     }
                 },
                 onRelease = { web = null; it.destroy() },
             )
         }
-    }
-    picked?.let { p ->
-        PictureCropSheet(
-            p.bitmap, onDismiss = { picked = null }, onUse = onUse, onDone = { picked = null; onDone(); onBack() },
-            source = p.source, shape = shape, longSide = longSide, words = words, mayShrink = mayShrink, worked = worked,
-        )
     }
 }
 
