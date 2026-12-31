@@ -134,10 +134,11 @@ fun ImageSearchPage(query: String?, onBack: () -> Unit, onPicked: (Bitmap, sourc
         TopAppBar(title = {
             // In here, as the bar isn't there yet when the page itself starts.
             LaunchedEffect(Unit) { if (editable && searched == null) { bar.requestFocus(); keyboard?.show() } }
-            if (editable) SearchField(search, { search = it }, "Search for a picture", Modifier.focusRequester(bar), onSearch = {
+            // Not in the title's own style, which is larger and bold.
+            if (editable) ProvideTextStyle(MaterialTheme.typography.bodyLarge) { SearchField(search, { search = it }, "Search for a picture", Modifier.focusRequester(bar), onSearch = {
                 val words = search.trim()
                 if (words.isNotEmpty()) { searched = words; error = null; web?.loadUrl(ImageSearch.url(words)); keyboard?.hide() }
-            })
+            }) }
             else Text("Find on Google Images")
         }, navigationIcon = { BackButton(onBack) }, actions = {
             searched?.let { words ->
@@ -146,10 +147,15 @@ fun ImageSearchPage(query: String?, onBack: () -> Unit, onPicked: (Bitmap, sourc
         })
     }) { padding ->
         val first = searched
-        if (first == null) EmptyState(
-            R.drawable.ic_image_search, "Search Google Images", "Type what you want a picture of, then press and hold the one you like", Modifier.padding(padding).imePadding(),
-        ) { Text("Google gets what you search for, as in a browser", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
-        else Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 12.dp)) {
+        if (first == null) Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+            // Right under the bar, so the keyboard never hides it: people should know this before they search.
+            Text(
+                "Google gets what you search for, as in a browser", Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+            EmptyState(R.drawable.ic_image_search, "Search Google Images", "Type what you want a picture of, then press and hold the one you like", Modifier.weight(1f))
+        }
+        else Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 12.dp).padding(top = if (editable) 8.dp else 0.dp)) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (loading) { IndeterminateHaptics(); CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }

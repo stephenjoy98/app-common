@@ -9,7 +9,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.view.children
 import androidx.exifinterface.media.ExifInterface
@@ -125,7 +128,10 @@ class PicturesTest {
     @Test fun nothingGoesToGoogleBeforeTheSearch() {
         ImageSearch.api = "https://example.invalid/?q="
         rule.setContent { AppTheme(dark = true, dynamicColor = false, expressive = true) { ImageSearchPage(null, {}, { _, _ -> }) } }
-        rule.onNodeWithText("Search Google Images").assertExists()
+        // What Google gets is said right under the bar, where the keyboard can't cover it.
+        val said = rule.onNodeWithText("Google gets what you search for, as in a browser").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("$said", said.bottom < 130.dp)
+        rule.onNodeWithText("Search Google Images").assertIsDisplayed()
         assertEquals("typing alone", null, address())
         rule.onNode(hasSetTextAction()).assertIsFocused().performTextInput("red tea & milk")
         rule.waitForIdle()
