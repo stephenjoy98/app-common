@@ -134,6 +134,7 @@ change reaches every app. README.md explains the contents and how apps include i
   or merges here: it asks the leader. Versions: `python3 -I tools/app_versions.py`.
 - **Picture picker (user, 2026-12-29: "once approved, move it to app-common"; "Picture picker works as intended")**: `crop/`, built and approved
   in MedicRx (mockups there: `docs/design/center-lines-mockup.png`, `crop-shapes-mockup.png`). Square, circle, rectangle of any ratio.
+  2026-12-31: `shapes`/`onShape` = a choice of frames in the sheet, for Toolkit's picker for other apps (mockup approved in Toolkit's chat).
 - **Swiping back (mockup approved in MedicRx, `docs/design/predictive-back-mockup.png`, 2026-12-29)**: `PredictiveBackPages` keeps the
   page solid under the finger, smaller, with the page behind darkened; a tap right after Back reaches the page shown at once. Written
   and tested in MedicRx, with `PredictiveBackPagesTest` (Robolectric) here. A page with a map or camera (SurfaceView) that is left is gone

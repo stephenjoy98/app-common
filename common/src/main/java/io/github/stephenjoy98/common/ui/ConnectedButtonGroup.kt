@@ -42,7 +42,7 @@ import io.github.stephenjoy98.common.theme.fastSpatialSpring
  * colour and goes fully round; a pressed one squares off a little. Replaces `SingleChoiceSegmentedButtonRow`.
  *
  * [labels] are the options, [selected] the chosen index; [onSelect] gets the tapped index (it buzzes SELECT, or TAP
- * when it's already chosen).
+ * when it's already chosen). Less [sidePadding] beside the labels makes room for more of them. None is chosen when [selected] is -1.
  */
 @Composable
 fun ConnectedButtonGroup(
@@ -52,6 +52,7 @@ fun ConnectedButtonGroup(
     modifier: Modifier = Modifier,
     height: Dp = 48.dp,
     showCheck: Boolean = true,
+    sidePadding: Dp = 12.dp,
 ) {
     val haptic = rememberHaptic()
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -63,6 +64,7 @@ fun ConnectedButtonGroup(
                 last = i == labels.lastIndex,
                 height = height,
                 showCheck = showCheck,
+                sidePadding = sidePadding,
                 onClick = { haptic(if (i == selected) Haptic.TAP else Haptic.SELECT); onSelect(i) },
                 modifier = Modifier.weight(1f),
             )
@@ -72,7 +74,7 @@ fun ConnectedButtonGroup(
 
 @Composable
 private fun ConnectedButton(
-    label: String, selected: Boolean, first: Boolean, last: Boolean, height: Dp, showCheck: Boolean,
+    label: String, selected: Boolean, first: Boolean, last: Boolean, height: Dp, showCheck: Boolean, sidePadding: Dp,
     onClick: () -> Unit, modifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -99,7 +101,7 @@ private fun ConnectedButton(
         interactionSource = interaction,
         modifier = modifier.height(height).semantics { this.selected = selected; role = Role.RadioButton },
     ) {
-        Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = sidePadding), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             if (showCheck && selected) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
