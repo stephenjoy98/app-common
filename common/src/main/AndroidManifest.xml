@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Merged into every app that uses app-common. Everything here is for the apps list on the About page. -->
+<!-- Merged into every app that uses app-common. Mostly for the apps list on the About page. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- The haptics engine (haptics/Haptics.kt): a vibration pattern for each kind of action. -->
@@ -21,5 +21,15 @@
         <receiver
             android:name="io.github.stephenjoy98.common.apps.CatalogInstallReceiver"
             android:exported="false" />
+        <!-- Lets the camera app put a photo in the app's cache (pictures/Photos.kt). A class of its own, so it doesn't clash with an app's own FileProvider. -->
+        <provider
+            android:name="io.github.stephenjoy98.common.pictures.PhotoProvider"
+            android:authorities="${applicationId}.common.pictures"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/common_pictures" />
+        </provider>
     </application>
 </manifest>
