@@ -19,10 +19,5 @@ CREATE TABLE IF NOT EXISTS credits (
 );
 CREATE INDEX IF NOT EXISTS credits_person ON credits (person, app);
 
--- How many items somebody looked up the names on today; not which ones. Yesterday's are deleted every day.
-CREATE TABLE IF NOT EXISTS looks (
-  person TEXT    NOT NULL,
-  day    INTEGER NOT NULL,            -- days since 1970
-  n      INTEGER NOT NULL,
-  PRIMARY KEY (person, day)
-) WITHOUT ROWID;
+-- Counted lookups of the names on an item, on 2026-12-30 and 31. Names can't be looked up any more.
+DROP TABLE IF EXISTS looks;

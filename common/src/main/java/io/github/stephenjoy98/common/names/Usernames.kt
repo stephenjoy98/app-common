@@ -12,9 +12,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** Whose names are on something: up to three, the first to share it first, and [many] in all. */
-data class Credited(val names: List<String> = emptyList(), val many: Int = 0)
-
 /** The service said no; [why] is its word for it ("taken", "changes", "no name"…, see server/README.md). */
 class NameRefused(val why: String) : Exception(
     when (why) {
@@ -22,7 +19,6 @@ class NameRefused(val why: String) : Exception(
         "changes" -> "You've changed it a lot lately. Try again in a few weeks."
         "sign in" -> "Sign in again first"
         "too many" -> "Too fast. Try again in a minute."
-        "today" -> "That's a lot for one day. Try again tomorrow."
         "no name" -> "You don't have a username"
         else -> nameProblem(why)
     },
@@ -95,21 +91,6 @@ class Usernames(context: Context, private val app: String, private val token: su
         ask(if (on) "PUT" else "DELETE", "mine/" + item.inUrl())
     }
 
-    /**
-     * Whose names are on [item]; nobody's when there's no answer, when nobody's signed in, or after 300 items in a day. The service counts
-     * how many were asked about, not which. Ask when somebody opens an item, never for a whole list.
-     */
-    suspend fun on(item: String): Credited = try {
-        val r = ask("GET", "credits/$app/" + item.inUrl())
-        // Shown to others, so only what a name can look like.
-        val names = r.optJSONArray("names").strings().filter { localProblem(it) == null }
-        Credited(names, maxOf(r.optInt("many"), names.size))
-    } catch (e: IOException) {
-        Credited()
-    } catch (e: NameRefused) {
-        Credited()
-    }
-
     private suspend fun ask(method: String, path: String, body: JSONObject? = null): JSONObject {
         val token = token() ?: throw NameRefused("sign in")
         return withContext(Dispatchers.IO) {
@@ -148,17 +129,6 @@ class Usernames(context: Context, private val app: String, private val token: su
             name.length !in 3..MAX || !name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' } -> nameProblem("form")
             name.none { it in 'a'..'z' || it in 'A'..'Z' } -> nameProblem("letters")
             else -> null
-        }
-
-        /**
-         * Adds whose names are on something to a line like "4 people checked it against their box": ", @maplefox among them." With
-         * [people] no more than the names, they're all of them: ", @maplefox."
-         */
-        fun among(credited: Credited, people: Int): String {
-            val at = credited.names.map { "@$it" }
-            if (at.isEmpty()) return "."
-            val list = if (at.size == 1) at[0] else at.dropLast(1).joinToString(", ") + " and " + at.last()
-            return if (people <= at.size) ", $list." else ", $list among them."
         }
 
         private fun String.inUrl() = URLEncoder.encode(this, "UTF-8")
