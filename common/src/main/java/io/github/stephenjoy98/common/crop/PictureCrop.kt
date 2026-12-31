@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.common.ui.AppSheet
+import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.Haptics
 import io.github.stephenjoy98.common.haptics.tapped
@@ -88,6 +89,8 @@ private val NEAR = 13.dp
  * Thin lines at each third and dashed ones through the middle help to line it up; they aren't in the result. Close to the middle the picture is pulled there,
  * and that line turns green ([Centring]).
  *
+ * @param shapes frames to choose from in the sheet, each with its name; empty for no choice. [shape] is the one chosen now
+ * @param onShape another one was chosen: keep it, and give it back as [shape]. The picture is fitted anew in it
  * @param source where the picture is from, shown under it
  * @param mayShrink whether the picture can be made smaller than the frame, until all of it is in view, with [background] beside it
  */
@@ -105,6 +108,8 @@ fun PictureCropSheet(
     mayShrink: Boolean = true,
     background: Color = Color.White,
     worked: () -> Boolean = { true },
+    shapes: List<Pair<String, CropShape>> = emptyList(),
+    onShape: (CropShape) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -137,6 +142,11 @@ fun PictureCropSheet(
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             Text(words.title, style = MaterialTheme.typography.titleLarge)
             Text(words.hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Not while the picture is being cut out: that's done in the frame it was in. Little room at the sides, so five names fit on a narrow phone.
+            if (shapes.isNotEmpty()) ConnectedButtonGroup(
+                shapes.map { it.first }, shapes.indexOfFirst { it.second == shape }, { if (!busy) onShape(shapes[it].second) },
+                Modifier.fillMaxWidth().padding(top = 12.dp), height = 40.dp, showCheck = false, sidePadding = 4.dp,
+            )
             // A tall frame is as high as a square one would be, and narrower.
             Canvas(
                 Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp).widthIn(max = 330.dp * minOf(1f, shape.width / shape.height)).fillMaxWidth()
