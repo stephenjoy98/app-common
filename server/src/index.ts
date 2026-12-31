@@ -3,8 +3,7 @@
  *
  * What the apps promise, kept here:
  * - A person is a scrambled id. No email, real name or picture is stored, and nothing about requests is logged.
- * - Others see a name only on something it was put on. Nobody can ask what a name is on, except the person whose it is; and trying every
- *   item to find out is slow, as names are only shown to people who signed in, so many a day.
+ * - Nobody can ask whose names are on something, or what a name is on, except the person whose it is.
  * - Taking a name off, or deleting it, deletes the rows.
  */
 
@@ -24,8 +23,6 @@ export interface Env {
 /** How many names one person may have given up in the last 30 days, so nobody keeps a lot of them from others. */
 const MAX_HELD = 3;
 const MAX_CREDITS = 5000;
-/** How many items one person may see the names on in a day: plenty for using an app, too few for going through all there are. */
-export const MAX_LOOKS = 300;
 const DAY = 86400;
 
 const json = (data: unknown, status = 200) =>
@@ -41,7 +38,7 @@ export default {
       return json({ error: "server" }, 500);
     }
   },
-  /** Once a day: names given up over 30 days ago are erased, and yesterday's counts of lookups. */
+  /** Once a day: names given up over 30 days ago are erased. */
   async scheduled(_: ScheduledController, env: Env): Promise<void> {
     await tidy(env, Math.floor(Date.now() / 1000));
   },
@@ -49,7 +46,6 @@ export default {
 
 export async function tidy(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM names WHERE freed < ?").bind(now - HOLD_DAYS * DAY).run();
-  await env.DB.prepare("DELETE FROM looks WHERE day < ?").bind(Math.floor(now / DAY)).run();
 }
 
 export async function answer(request: Request, env: Env, now: number, check = whoIs): Promise<Response> {
@@ -62,7 +58,6 @@ export async function answer(request: Request, env: Env, now: number, check = wh
   if (!who) return json({ error: "sign in" }, 401);
   if (!(await env.LIMIT.limit({ key: who.person })).success) return json({ error: "too many" }, 429);
 
-  if (ask === "GET v1/credits" && path.length === 4) return await credited(env, who, path[2], path[3], now);
   if (ask === "GET v1/me" && path.length === 2) return json({ name: await nameOf(env, who) });
   if (ask === "PUT v1/me" && path.length === 2) return await take(request, env, who, now);
   if (ask === "DELETE v1/me" && path.length === 2) {
@@ -99,20 +94,6 @@ function decode(s: string): string {
 
 async function nameOf(env: Env, who: Who): Promise<string | null> {
   return (await env.DB.prepare("SELECT name FROM names WHERE person = ? AND freed IS NULL").bind(who.person).first<string>("name")) ?? null;
-}
-
-/** Up to three names on [item], the first to put theirs on it first, and how many there are. */
-async function credited(env: Env, who: Who, app: string, item: string, now: number): Promise<Response> {
-  if (!/^[a-z-]{1,32}$/.test(app) || !isItem(item)) return json({ error: "not found" }, 404);
-  // Only how many, never which. Not one more once it's enough, so asking on doesn't write on.
-  const looked = await env.DB.prepare(
-    "INSERT INTO looks (person, day, n) VALUES (?1, ?2, 1) ON CONFLICT (person, day) DO UPDATE SET n = n + 1 WHERE n < ?3 RETURNING n",
-  ).bind(who.person, Math.floor(now / DAY), MAX_LOOKS).first<number>("n");
-  if (looked === null) return json({ error: "today" }, 429);
-  const r = await env.DB.prepare(
-    "SELECT n.name, COUNT(*) OVER () AS many FROM credits c JOIN names n ON n.person = c.person AND n.freed IS NULL WHERE c.app = ? AND c.item = ? ORDER BY c.added LIMIT 3",
-  ).bind(app, item).all<{ name: string; many: number }>();
-  return json({ names: r.results.map((x) => x.name), many: r.results[0]?.many ?? 0 });
 }
 
 /** A name somebody else has, or gave up less than 30 days ago (?1 key, ?2 person, ?3 since when). */

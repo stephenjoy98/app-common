@@ -154,7 +154,7 @@ change reaches every app. README.md explains the contents and how apps include i
   again. Deploy as Toolkit's (`CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=… npm run deploy`). Never let a smoke test write
   to it. The client and the pages are in `names/` (`Usernames`, `usernameSection`, `UsernameFormPage`, `UsernameContent`, `ShareAs`), MedicRx 0.5.0
   first (mockup there, `docs/design/username-mockup.png`, approved). An app gives it a Firebase ID token and forgets the name on signing out.
-  **Lookups are limited (user, 2026-12-30: "Use 1 as we can later credit the users for contributions, sort of like top contributors")**: names on an
-  item only with a sign-in and 300 a day a person, as anybody could otherwise try every barcode and piece together what a name is on, which in
-  MedicRx is somebody's medicines. Sharing starts as Anonymous. Top contributors, later: only counts, never which items, and only of people who
-  chose to be on it.
+  **No lookups (user, 2026-12-31)**: whose names are on an item can't be asked at all; MedicRx shows only how many people checked a product, and in
+  MedicRx a name on a product tells somebody's medicines. Who shared what is still kept, for the user's idea of 2026-12-30: "we can later credit the
+  users for contributions, sort of like top contributors". That shows only counts, never which items, and only people who chose to be on it.
+  Sharing starts as Anonymous.

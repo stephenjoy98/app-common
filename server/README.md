@@ -12,13 +12,11 @@ Live at `https://app-usernames.stephenjoy98.workers.dev`.
   real name or the picture: they're in the sign-in token, but aren't read or stored.
 - **What somebody chose to put their name on**: the app and the item (in MedicRx a product's barcode), with the scrambled id. Things
   shared anonymously never come here.
-- **How many items somebody looked up today**, never which ones, for the limit below. Deleted the day after.
 - Requests aren't logged.
 
-Others only see names on an item they ask about. Nobody can ask what a name is on, except the person whose it is. Somebody could still try
-item after item to piece that together, so names are only shown to people who signed in, on at most 300 items a day each. That makes it
-slow, not impossible: a barcode somebody has in mind can always be looked up. Whoever runs the
-service could look it up in the database, so an app must say, before a name is put on something, what that gives away.
+Nobody can ask whose names are on an item, or what a name is on, except the person whose it is. (Names on an item could be looked up until
+2026-12-31. No app showed them any more, and in MedicRx they'd have told what medicines a name has had.) Whoever runs the service could look
+it up in the database, so an app must say, before a name is put on something, what that gives away.
 
 ## Requests
 
@@ -26,7 +24,6 @@ Every one needs `Authorization: Bearer <Firebase ID token>` from one of the apps
 
 | Request | Answer |
 |---|---|
-| `GET /v1/credits/{app}/{item}` | `{names, many}`: up to three names on it, the first to share it first, and how many there are. 429 `today` after 300 in a day |
 | `GET /v1/me` | `{name}`, or `null` |
 | `GET /v1/names/{name}` | `{free}`, and `why` not: `form`, `letters`, `reserved`, `taken` |
 | `PUT /v1/me` with `{"name": "maplefox"}` | `{name}`. 400 not allowed, 409 `taken`, 429 `changes` |
@@ -42,7 +39,6 @@ Every one needs `Authorization: Bearer <Firebase ID token>` from one of the apps
 - A name that's changed or deleted is kept from others for 30 days, so nobody can pass for its last owner, who can take it back. Then
   it's erased (a daily job). One can't change again after three in 30 days.
 - A changed name changes on everything it's on.
-
 - Later, perhaps: top contributors (the owner, 2026-12-30). Only how many things a name is on, never which, and only for people who chose to be
   on that list.
 
@@ -59,7 +55,7 @@ openssl rand -hex 32 | tr -d '\n' | npx wrangler secret put PEPPER
 
 **Never set `PEPPER` again**: everybody would lose their name. It can't be read back, and nothing else needs it.
 
-To add an app, set `PROJECTS` again with all the apps in it. The app's id there (`a-z` and `-`) is what's in `/v1/credits/{app}`.
+To add an app, set `PROJECTS` again with all the apps in it. The app's id there is `a-z` and `-`.
 
 To take away a name that's abusive: `npx wrangler d1 execute app-usernames --remote --command "UPDATE names SET freed = unixepoch() WHERE key = 'the_name'"`.
 

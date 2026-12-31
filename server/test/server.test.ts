@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { answer, MAX_LOOKS, tidy } from "../src/index.ts";
+import { answer, tidy } from "../src/index.ts";
 import { checkName } from "../src/names.ts";
 import { whoIs } from "../src/token.ts";
 
@@ -121,36 +121,25 @@ test("credit", async () => {
   assert.equal((await ask(a, `PUT /v1/mine/${item}`)).status, 409, "not without a name");
   await ask(a, "PUT /v1/me", { name: "maplefox" }); await ask(b, "PUT /v1/me", { name: "birch" });
   await ask(a, `PUT /v1/mine/${item}`); await ask(a, `PUT /v1/mine/${item}`); await ask(b, `PUT /v1/mine/${item}`, undefined, NOW + 5);
-  assert.deepEqual(await ask(b, `GET /v1/credits/medicrx/${item}`), { status: 200, names: ["maplefox", "birch"], many: 2 });
-  assert.deepEqual((await ask(b, `GET /v1/credits/waypoint/${item}`)).names, []);
+  // Whose it's on, as the database has it: nobody can ask.
+  const on = (app = "medicrx") => db.prepare("SELECT n.name FROM credits c JOIN names n ON n.person = c.person AND n.freed IS NULL WHERE c.app = ? AND c.item = ? ORDER BY c.added").all(app, item).map((x: any) => x.name);
+  assert.deepEqual(on(), ["maplefox", "birch"]);
+  assert.deepEqual(on("waypoint"), []);
   assert.deepEqual((await ask(await token("g1", WAYPOINT), "GET /v1/mine")).items, [], "each app has its own");
   assert.deepEqual((await ask(a, "GET /v1/mine")).items, [item]);
   await ask(a, "PUT /v1/me", { name: "oak" });
-  assert.deepEqual((await ask(b, `GET /v1/credits/medicrx/${item}`)).names, ["oak", "birch"], "a new name is on old things too");
+  assert.deepEqual(on(), ["oak", "birch"], "a new name is on old things too");
   await ask(b, `DELETE /v1/mine/${item}`);
-  assert.deepEqual((await ask(b, `GET /v1/credits/medicrx/${item}`)).names, ["oak"], "only one's own is taken off");
+  assert.deepEqual(on(), ["oak"], "only one's own is taken off");
   await ask(a, "DELETE /v1/me");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM credits").get()!.n, 0);
 });
 
-test("nobody can ask what a name is on", async () => {
+test("nobody can ask what a name is on, or whose names are on something", async () => {
   const { ask, env } = world(); const b = await token("g2");
-  for (const what of ["GET /v1/credits/medicrx/1", "GET /v1/mine", "GET /v1/me", "PUT /v1/mine/1", "DELETE /v1/me", "GET /v1/names/maplefox"]) assert.equal((await ask(null, what)).status, 401, what);
-  for (const what of ["GET /v1/mine/maplefox", "GET /v1/credits/medicrx", "GET /v1/credits/maplefox", "GET /v1/names", "GET /v1/mine/a/b", "PUT /v1/mine/a%2Fb", "PUT /v1/mine/%E0%A4%A", "POST /v1/me"])
+  for (const what of ["GET /v1/mine", "GET /v1/me", "PUT /v1/mine/1", "DELETE /v1/me", "GET /v1/names/maplefox"]) assert.equal((await ask(null, what)).status, 401, what);
+  for (const what of ["GET /v1/mine/maplefox", "GET /v1/credits/medicrx/1", "GET /v1/credits/medicrx", "GET /v1/credits/maplefox", "GET /v1/names", "GET /v1/mine/a/b", "PUT /v1/mine/a%2Fb", "PUT /v1/mine/%E0%A4%A", "POST /v1/me"])
     assert.equal((await ask(b, what)).status, 404, what);
   env.LIMIT.limit = async () => ({ success: false });
   assert.equal((await ask(b, "GET /v1/me")).status, 429);
-});
-
-test("names on so many items a day", async () => {
-  const { ask, env, db } = world(); const a = await token("g1"); const b = await token("g2");
-  for (let i = 0; i < MAX_LOOKS; i++) assert.equal((await ask(a, `GET /v1/credits/medicrx/${i}`)).status, 200);
-  assert.deepEqual(await ask(a, "GET /v1/credits/medicrx/1"), { status: 429, error: "today" });
-  assert.equal((await ask(await token("g1", WAYPOINT), "GET /v1/credits/medicrx/1")).status, 429, "nor through another app");
-  assert.equal((await ask(a, "GET /v1/me")).status, 200, "the rest still works");
-  assert.equal((await ask(b, "GET /v1/credits/medicrx/1")).status, 200, "others can");
-  assert.deepEqual(Object.keys(db.prepare("SELECT * FROM looks").get()!), ["person", "day", "n"], "not what was looked at");
-  const later = NOW + 86400;
-  assert.equal((await ask(await token("g1", { iat: later - 1, auth_time: later - 1, exp: later + 3000 }), "GET /v1/credits/medicrx/1", undefined, later)).status, 200);
-  await tidy(env, later); assert.equal(db.prepare("SELECT COUNT(*) AS n FROM looks").get()!.n, 1);
 });
