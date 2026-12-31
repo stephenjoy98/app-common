@@ -10,7 +10,14 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -144,6 +151,17 @@ class PicturesTest {
         rule.onNode(hasSetTextAction()).performImeAction()
         rule.waitForIdle()
         assertEquals("another search in the same page", "https://example.invalid/?q=coffee", address())
+    }
+
+    @Test fun theBarWaitsForTheWindow() {
+        // A sheet that opened the page still has the focus.
+        var focused by mutableStateOf(false)
+        val window = object : WindowInfo { override val isWindowFocused get() = focused }
+        rule.setContent { AppTheme(dark = true, dynamicColor = false, expressive = true) { CompositionLocalProvider(LocalWindowInfo provides window) { ImageSearchPage(null, {}, { _, _ -> }) } } }
+        rule.onNode(hasSetTextAction()).assertIsNotFocused()
+        focused = true
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).assertIsFocused()
     }
 
     @Test fun searchesAtOnceForWhatItsGiven() {

@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -44,6 +45,7 @@ import io.github.stephenjoy98.common.ui.MaterialIcon
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.ui.TipIconButton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -110,6 +112,7 @@ fun ImageSearchPage(query: String?, onBack: () -> Unit, onPicked: (Bitmap, sourc
     var searched by rememberSaveable { mutableStateOf(query?.trim()?.ifEmpty { null }) }
     val pickedNow by rememberUpdatedState(onPicked)
     val keyboard = LocalSoftwareKeyboardController.current
+    val window = LocalWindowInfo.current
     val bar = remember { FocusRequester() }
     var web by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -133,7 +136,13 @@ fun ImageSearchPage(query: String?, onBack: () -> Unit, onPicked: (Bitmap, sourc
     Scaffold(topBar = {
         TopAppBar(title = {
             // In here, as the bar isn't there yet when the page itself starts.
-            LaunchedEffect(Unit) { if (editable && searched == null) { bar.requestFocus(); keyboard?.show() } }
+            // And only once the window has the focus: when a sheet opened this page, it's still closing, and Android ignores a window without the focus.
+            LaunchedEffect(Unit) {
+                if (!editable || searched != null) return@LaunchedEffect
+                snapshotFlow { window.isWindowFocused }.first { it }
+                bar.requestFocus()
+                keyboard?.show()
+            }
             // Not in the title's own style, which is larger and bold.
             if (editable) ProvideTextStyle(MaterialTheme.typography.bodyLarge) { SearchField(search, { search = it }, "Search for a picture", Modifier.focusRequester(bar), onSearch = {
                 val words = search.trim()
