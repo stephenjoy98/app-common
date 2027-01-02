@@ -98,8 +98,9 @@ fun AccountPage(
     backupIsNew: Boolean = false,
     signIn: (@Composable () -> Unit)? = null,
     more: SettingsGroupScope.() -> Unit = {},
-    own: SettingsGroupScope.() -> Unit = {},
     drive: DriveBackup? = null,
+    // Last, as apps give it as the block after the brackets.
+    own: SettingsGroupScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val stopped = drive?.state?.collectAsStateWithLifecycle()?.value?.let(::stoppedText)
