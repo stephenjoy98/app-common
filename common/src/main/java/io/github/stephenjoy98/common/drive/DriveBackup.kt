@@ -1,6 +1,10 @@
 package io.github.stephenjoy98.common.drive
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,10 +13,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where a signed-in person's backup is, and its move from the app's own server (Firestore) to their Google Drive. It keeps that per
@@ -22,9 +28,12 @@ import kotlinx.coroutines.sync.withLock
  * answer from a cache: a backup that looks empty would be passed over.
  *
  * The app, whenever somebody signs in or out and on start: [account]. Before every backup: [find], and then
- * - [Place.OLD]: to the old place, as always, until the person chooses to move;
+ * - [Place.OLD]: to the old place, as always, and then the move if it [mayMoveQuietly];
  * - [Place.DRIVE]: to [folder], inside [use];
  * - [Place.NOWHERE]: nothing, as somebody new hasn't allowed Drive yet.
+ *
+ * Google's question can't be skipped, but the rest goes by itself (owner, 2027-01-02, in Waypoint: "make this switch automatic"):
+ * [signedIn] and [AskDriveAfterSignIn] ask it right after signing in, and [afterAllowed] does what follows.
  */
 class DriveBackup(context: Context, val folder: DriveFolder, private val old: suspend () -> Long) {
     enum class Place { UNKNOWN, OLD, NOWHERE, DRIVE }
@@ -157,6 +166,66 @@ class DriveBackup(context: Context, val folder: DriveFolder, private val old: su
         }
     }
 
+    /**
+     * Whether the app may start its [move] without a tap, asked after each backup to the old place: Google lets this app into Drive
+     * without a question, no move is going on, none has failed since the app started (that waits for "Try again"), and the person
+     * didn't say "Not now". At most once a day, so that a move that's cut off each time doesn't send everything over and over.
+     */
+    suspend fun mayMoveQuietly(): Boolean {
+        val id = who ?: return false
+        val s = _state.value
+        if (s.place != Place.OLD || s.later || s.moving != null || s.failed != null) return false
+        if (System.currentTimeMillis() - prefs.getLong("quietly:$id", 0) in 0 until DAY_MS) return false
+        try {
+            folder.space()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return false
+        }
+        if (id != who) return false
+        prefs.edit().putLong("quietly:$id", System.currentTimeMillis()).apply()
+        return true
+    }
+
+    /** For the background worker, after a backup: stays while a move is going on, so that Android doesn't stop the app halfway. */
+    suspend fun awaitMove(atMostMs: Long = 3 * 60_000L) {
+        withTimeoutOrNull(atMostMs) { state.first { it.moving == null } }
+    }
+
+    private val _ask = MutableStateFlow(false)
+
+    /** True from signing in until [AskDriveAfterSignIn] has taken it up. */
+    val ask: StateFlow<Boolean> = _ask
+
+    /** Somebody just signed in, as [id]: the same as [account], and Google's question for Drive comes next. */
+    fun signedIn(id: String) {
+        account(id)
+        _ask.value = true
+    }
+
+    internal fun asked() { _ask.value = false }
+
+    /**
+     * Drive was just allowed, after signing in or on the page: an old backup moves with [move], the app's own call to [DriveBackup.move];
+     * without one, backups go to Drive from now on. If it can't be told which, nothing changes and the page's card is still there.
+     */
+    suspend fun afterAllowed(move: () -> Unit) {
+        val place = try {
+            find()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        when (place) {
+            Place.OLD -> move()
+            Place.NOWHERE -> allowed()
+            Place.DRIVE -> if (_state.value.problem == Problem.NOT_ALLOWED) allowed()
+            Place.UNKNOWN -> Unit
+        }
+    }
+
     /** Somebody new has allowed Drive, or allowed it again. Google may have deleted the folder since, with [MOVED] in it. */
     fun allowed() {
         who?.let { marked(it, false) }
@@ -219,5 +288,22 @@ class DriveBackup(context: Context, val folder: DriveFolder, private val old: su
 
         /** The part of a move's bar that the copying takes; the rest is the checking. */
         private const val COPYING = 0.9f
+
+        private const val DAY_MS = 24 * 3_600_000L
+    }
+}
+
+/**
+ * Asks Google's question for Drive right after [DriveBackup.signedIn], with [askNow], the app's own way to ask it, which goes on to
+ * [DriveBackup.afterAllowed] on a yes. Put it at the activity's root: a page that closes when sign-in ends would lose the answer.
+ */
+@Composable
+fun AskDriveAfterSignIn(backup: DriveBackup, askNow: () -> Unit) {
+    val ask by backup.ask.collectAsState()
+    LaunchedEffect(ask) {
+        if (ask) {
+            backup.asked()
+            askNow()
+        }
     }
 }

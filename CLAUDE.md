@@ -170,6 +170,8 @@ change reaches every app. README.md explains the contents and how apps include i
   project needs the Drive API switched on and the scope added first, or nobody new can back up. Google may delete the folder when access is removed.
   The token comes from the app (`AuthorizationClient`), so app-common still has no Google library. Tests: `FakeDrive`.
   Works on the user's phone in Waypoint 1.24.0 (2027-01-02). "Isn't set up for this app yet" right after switching the API on: wait a few minutes.
+  **The switch is automatic (user in Waypoint's chat, 2027-01-02: "Can you make this switch automatic without user input?")**: Google's one question comes right after
+  signing in and can't be skipped; the move then goes by itself (`signedIn`, `AskDriveAfterSignIn`, `afterAllowed`, `mayMoveQuietly`). Waypoint 1.25.0 has its own copy of this.
 - **Cookbook Recipes is paused (user, 2027-01-02: "Pause development on cookbook recipes and archive the chat")**: leave it out of roll-outs until the
   user says so; `tools/app_versions.py` still lists it, and being behind is fine.
 - **The status icons follow the app's theme (2027-01-02, found by Package's chat)**: `AppTheme` sets their colour; with Dark in the app on a light phone they

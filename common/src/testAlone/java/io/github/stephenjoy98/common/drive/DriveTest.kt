@@ -115,6 +115,44 @@ class DriveTest {
         assertEquals(DriveBackup.Place.DRIVE, b.find())
     }
 
+    /** Without a tap: only if Google asks nothing, once a day, and not after "Not now" or a move that failed. */
+    @Test fun movesQuietlyOnlyWhenItMay() = runBlocking {
+        drive.allowed = false
+        val b = backup()
+        assertEquals(DriveBackup.Place.OLD, b.find())
+        assertEquals(false, b.mayMoveQuietly())
+        drive.allowed = true
+        b.notNow()
+        assertEquals(false, b.mayMoveQuietly())
+        val c = backup("c").apply { find() }
+        assertEquals(true, c.mayMoveQuietly())
+        assertEquals(false, c.mayMoveQuietly())
+        val d = backup("d").apply { find() }
+        d.moveAndWait({ error("cut off") })
+        assertEquals(false, d.mayMoveQuietly())
+        // In Drive already: nothing to move.
+        d.moveAndWait({})
+        d.awaitMove()
+        assertEquals(false, d.mayMoveQuietly())
+    }
+
+    @Test fun aYesAfterSigningInDoesTheRest() = runBlocking {
+        var moves = 0
+        val b = backup("nobody yet")
+        b.signedIn("me")
+        assertTrue(b.ask.value)
+        b.asked()
+        assertEquals(false, b.ask.value)
+        b.afterAllowed { moves++ }
+        assertEquals(1, moves)
+        // Can't be told: left alone.
+        old = { throw java.io.IOException("offline") }
+        backup("other").apply { afterAllowed { moves++ }; assertEquals(DriveBackup.Place.UNKNOWN, state.value.place) }
+        old = { 0 }
+        backup("new").apply { afterAllowed { moves++ }; assertEquals(DriveBackup.Place.DRIVE, state.value.place) }
+        assertEquals(1, moves)
+    }
+
     /** An old backup that can't be looked at isn't taken for none. */
     @Test fun notKnowingIsNotNone() {
         old = { throw java.io.IOException("offline") }
