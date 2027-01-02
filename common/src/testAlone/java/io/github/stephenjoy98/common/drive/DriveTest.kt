@@ -71,7 +71,7 @@ class DriveTest {
         drive.limit = 500
         fails<DriveFull> { folder.write("a", "x".toByteArray()) }
         drive.trouble += 403 to "accessNotConfigured"
-        fails<DriveNotSetUp> { folder.files() }
+        assertEquals("accessNotConfigured in project 12345", fails<DriveNotSetUp> { folder.files() }.said)
         drive.trouble += 403 to "insufficientPermissions"
         fails<DriveNotAllowed> { folder.files() }
         drive.limit = null
