@@ -31,6 +31,14 @@ class DriveSpace(val used: Long, val limit: Long?) {
     val free: Long? get() = limit?.let { (it - used).coerceAtLeast(0) }
 }
 
+/** What a backup needs of [DriveFolder], so that an app's own tests can put a few files in memory in its place. */
+interface DriveFiles {
+    suspend fun files(): List<DriveFile>
+    suspend fun read(file: DriveFile): ByteArray
+    suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile? = null, properties: Map<String, String> = emptyMap()): DriveFile
+    suspend fun delete(file: DriveFile)
+}
+
 /**
  * The app's hidden folder in the person's own Google Drive (`appDataFolder`), for backups. Only this app can open it, and with the
  * [SCOPE] it asks for it can't see anything else in their Drive. What's in it counts towards the person's own Google storage.
@@ -43,7 +51,7 @@ class DriveSpace(val used: Long, val limit: Long?) {
  * Two phones writing the same file at once: the last one wins, as Drive can't be asked to write only if nothing changed. Keep a file
  * per device, or merge what's there before writing (as Waypoint does), so that the next backup puts it right.
  */
-class DriveFolder(private val token: suspend (refused: String?) -> String) {
+class DriveFolder(private val token: suspend (refused: String?) -> String) : DriveFiles {
     /** Only a test asks elsewhere. */
     @Volatile var address = "https://www.googleapis.com"
 
@@ -51,7 +59,7 @@ class DriveFolder(private val token: suspend (refused: String?) -> String) {
     @Volatile internal var pause = 1_000L
 
     /** Everything in the folder, newest first. */
-    suspend fun files(): List<DriveFile> {
+    override suspend fun files(): List<DriveFile> {
         val all = mutableListOf<DriveFile>()
         var page: String? = null
         do {
@@ -66,13 +74,13 @@ class DriveFolder(private val token: suspend (refused: String?) -> String) {
         return all
     }
 
-    suspend fun read(file: DriveFile): ByteArray = ask("GET", "/drive/v3/files/${file.id}?alt=media")
+    override suspend fun read(file: DriveFile): ByteArray = ask("GET", "/drive/v3/files/${file.id}?alt=media")
 
     /**
      * Writes [bytes] as [name], over [replaces] if there is one, and checks that Drive got them as they are. At most [MAX_BYTES]: cut
      * bigger things up.
      */
-    suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile? = null, properties: Map<String, String> = emptyMap()): DriveFile {
+    override suspend fun write(name: String, bytes: ByteArray, replaces: DriveFile?, properties: Map<String, String>): DriveFile {
         require(bytes.size <= MAX_BYTES) { "$name is too big for one file" }
         val about = JSONObject().put("name", name).put("appProperties", JSONObject(properties))
         if (replaces == null) about.put("parents", JSONArray().put("appDataFolder"))
@@ -86,7 +94,7 @@ class DriveFolder(private val token: suspend (refused: String?) -> String) {
     }
 
     /** Deletes it for good: this folder has no bin. One that's gone already is fine. */
-    suspend fun delete(file: DriveFile) {
+    override suspend fun delete(file: DriveFile) {
         ask("DELETE", "/drive/v3/files/${file.id}", goneIsFine = true)
     }
 

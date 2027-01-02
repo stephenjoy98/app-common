@@ -367,7 +367,7 @@ private fun stoppedText(s: DriveBackup.State) = when (s.problem) {
 private fun DriveCards(appName: String, drive: DrivePart, s: DriveBackup.State, work: BackupWork, onBackUp: () -> Unit) {
     val haptic = rememberHaptic()
     val context = LocalContext.current
-    LaunchedEffect(drive.backup) { drive.backup.measure() }
+    LaunchedEffect(drive.backup) { drive.backup.look() }
     LaunchedEffect(drive.backup) { drive.backup.moved.collect { haptic(if (it) Haptic.CONFIRM else Haptic.REJECT) } }
     val offer = MaterialTheme.colorScheme.primaryContainer
     // A dark red, not an alarm: nothing on the phone is lost.

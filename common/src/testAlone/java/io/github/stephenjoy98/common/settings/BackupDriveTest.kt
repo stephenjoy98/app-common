@@ -44,15 +44,14 @@ class BackupDriveTest {
     private var automatic = true
     private lateinit var backup: DriveBackup
 
-    private fun show(old: Long) {
-        backup = DriveBackup(rule.activity, google.folder).apply { account("me") }
+    private fun show(old: Long, known: Boolean = true) {
+        backup = DriveBackup(rule.activity, google.folder) { old }.apply { account("me") }
         if (old == 0L) google.allowed = false
-        runBlocking { backup.find { old } }
-        google.allowed = true
+        if (known) runBlocking { backup.find() }
         val part = DrivePart(
             backup, "Your progress is",
-            onMove = { backup.move({ copied.await(); google.folder.write("gta6", "x".toByteArray()) }, {}) },
-            onAllow = { backup.allowed(); runBlocking { backup.measure() } },
+            onMove = { backup.move(copy = { copied.await(); google.folder.write("gta6", "x".toByteArray()) }, check = {}) },
+            onAllow = { google.allowed = true; backup.allowed(); runBlocking { backup.measure() } },
             onDeleteOld = { oldThere = false },
         )
         rule.setContent {
@@ -111,10 +110,19 @@ class BackupDriveTest {
         sees("Back up now"); missing("Google asks you once")
     }
 
+    /** The page finds out by itself: nobody has to press Back up now first. */
+    @Test fun thePageLooks() {
+        google.allowed = false
+        show(old = 0, known = false)
+        until { backup.state.value.place == DriveBackup.Place.NOWHERE }
+        sees("Allow Google Drive"); missing("Back up now")
+    }
+
     @Test fun fullAndNotAllowed() {
         show(old = 0)
         tap("Continue")
         google.limit = 500
+        until { backup.state.value.held != null }
         runCatching { runBlocking { backup.use(writing = true) { it.write("a", "x".toByteArray()) } } }
         runBlocking { backup.measure() }
         sees("Your Google storage is full"); sees("0 B free of 500 B")

@@ -11,17 +11,22 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Where a signed-in person's backup is, and its move from the app's own server (Firestore) to their Google Drive. It keeps that per
  * account, in its own preferences. The app does the copying; `BackupPage` shows all of it (docs/design/google-drive-backup.png).
+ *
+ * [old] is about how many bytes the old place holds for who's signed in, 0 for none. It has to throw if that can't be asked, and not
+ * answer from a cache: a backup that looks empty would be passed over.
  *
  * The app, whenever somebody signs in or out and on start: [account]. Before every backup: [find], and then
  * - [Place.OLD]: to the old place, as always, until the person chooses to move;
  * - [Place.DRIVE]: to [folder], inside [use];
  * - [Place.NOWHERE]: nothing, as somebody new hasn't allowed Drive yet.
  */
-class DriveBackup(context: Context, val folder: DriveFolder) {
+class DriveBackup(context: Context, val folder: DriveFolder, private val old: suspend () -> Long) {
     enum class Place { UNKNOWN, OLD, NOWHERE, DRIVE }
     enum class Problem { FULL, NOT_ALLOWED }
 
@@ -70,24 +75,49 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
     }
 
     /**
-     * Finds out where the backup is if that isn't known: in Drive if another phone of theirs has moved it, or they allowed it before;
-     * else in the old place if [old] finds anything there (about how many bytes). Throws if [old] can't be asked, to try again later.
+     * Finds out where the backup is: in Drive if they allowed it before or another phone of theirs has moved it, which is looked for
+     * each time as long as this phone uses the old place, or the two would stop seeing each other's backups. Else in the old place if
+     * there's anything. Throws if it can't be told, to try again later; an old backup never waits for Drive, whatever is wrong there.
      */
-    suspend fun find(old: suspend () -> Long): Place {
+    suspend fun find(): Place {
         val id = who
-        val known = _state.value.place
-        if (id == null || known == Place.DRIVE || known == Place.OLD) return known
-        val bytes = old()
+        val known = _state.value
+        if (id == null || known.place == Place.DRIVE) return known.place
+        val bytes = if (known.place == Place.OLD) known.oldBytes.coerceAtLeast(1) else old()
         val inDrive = try {
             // Files alone could be half a move that was cut off.
-            val files = folder.files()
-            bytes == 0L || files.any { it.name == MOVED }
-        } catch (e: DriveProblem) {
+            val marked = folder.files().any { it.name == MOVED }
+            if (marked && id == who) marked(id, true)
+            marked || bytes == 0L
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (bytes == 0L && e !is DriveProblem) throw e
             false
         }
         val place = if (inDrive) Place.DRIVE else if (bytes > 0) Place.OLD else Place.NOWHERE
-        change(id) { it.copy(place = place, oldBytes = bytes) }
+        if (place != known.place) change(id) { it.copy(place = place, oldBytes = bytes) }
         return if (id == who) place else Place.UNKNOWN
+    }
+
+    /** [find] and [measure] for the page, which has nothing to say if they can't be asked just now. */
+    suspend fun look() {
+        try {
+            find()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        measure()
+    }
+
+    /** Whether Drive holds [MOVED], as far as this phone knows. */
+    private fun marked(id: String, yes: Boolean) = prefs.edit().putBoolean("marked:$id", yes).apply()
+
+    private suspend fun mark(id: String) {
+        folder.write(MOVED, "1".toByteArray(), folder.files().firstOrNull { it.name == MOVED })
+        marked(id, true)
     }
 
     /** "Not now": the card becomes one line. */
@@ -96,9 +126,10 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
     /**
      * Moves the backup, once the person has allowed Drive. [copy] writes everything to [folder] and says how far it is, from 0 to 1;
      * [check] reads it back and throws if something's missing. Only then do backups go to Drive. The old one stays. It goes on when the
-     * page is left; if it's cut off, nothing has changed and it can be started again.
+     * page is left; if it's cut off, nothing has changed and it can be started again. [lock] is held from beginning to end: give it
+     * the one the app's backups take, so that none runs in between ([copy] and [check] must not take it again).
      */
-    fun move(copy: suspend (progress: (Float) -> Unit) -> Unit, check: suspend () -> Unit) {
+    fun move(lock: Mutex = Mutex(), copy: suspend (progress: (Float) -> Unit) -> Unit, check: suspend () -> Unit) {
         val id = who
         synchronized(this) {
             if (id == null || _state.value.moving != null) return
@@ -106,11 +137,15 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
         }
         scope.launch {
             try {
-                copy { f -> change(id) { it.copy(moving = f.coerceIn(0f, 1f) * COPYING) } }
-                change(id) { it.copy(moving = COPYING, checking = true) }
-                check()
-                folder.write(MOVED, "1".toByteArray(), folder.files().firstOrNull { it.name == MOVED })
-                change(id) { it.copy(place = Place.DRIVE, moving = null, checking = false, problem = null) }
+                lock.withLock {
+                    copy { f -> change(id) { it.copy(moving = f.coerceIn(0f, 1f) * COPYING) } }
+                    change(id) { it.copy(moving = COPYING, checking = true) }
+                    check()
+                    // Somebody else signed in meanwhile: their Drive isn't this one's to mark.
+                    if (id == null || id != who) return@launch
+                    mark(id)
+                    change(id) { it.copy(place = Place.DRIVE, moving = null, checking = false, problem = null) }
+                }
                 _moved.tryEmit(true)
                 measure()
             } catch (e: CancellationException) {
@@ -122,8 +157,11 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
         }
     }
 
-    /** Somebody new has allowed Drive, or allowed it again. */
-    fun allowed() = change(who) { it.copy(place = Place.DRIVE, problem = null) }
+    /** Somebody new has allowed Drive, or allowed it again. Google may have deleted the folder since, with [MOVED] in it. */
+    fun allowed() {
+        who?.let { marked(it, false) }
+        change(who) { it.copy(place = Place.DRIVE, problem = null) }
+    }
 
     /**
      * Everything the app does with [folder] after the move goes in here, so that the page can say why backups have stopped. [writing]
@@ -134,6 +172,7 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
         fun problem(p: Problem?) = change(id) { it.copy(problem = p) }
         try {
             val r = block(folder)
+            if (writing && id != null && id == who && _state.value.place == Place.DRIVE && !prefs.getBoolean("marked:$id", false)) mark(id)
             val now = _state.value.problem
             if (now == Problem.NOT_ALLOWED || (writing && now == Problem.FULL)) problem(null)
             return r
@@ -165,6 +204,7 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
 
     /** Deletes the whole backup from Drive. */
     suspend fun delete() {
+        who?.let { marked(it, false) }
         use { f -> f.files().forEach { f.delete(it) } }
         measure()
     }
@@ -172,6 +212,10 @@ class DriveBackup(context: Context, val folder: DriveFolder) {
     companion object {
         /** The file that says to the person's other phones that everything was moved. Apps leave it alone. */
         const val MOVED = "moved"
+
+        /** One that stays in [state] and never asks Google anything, for an app's pictures of its Backup page. Debug builds only. */
+        fun preview(context: Context, state: State) =
+            DriveBackup(context, DriveFolder { throw DriveNotAllowed() }) { 0 }.apply { _state.value = state }
 
         /** The part of a move's bar that the copying takes; the rest is the checking. */
         private const val COPYING = 0.9f

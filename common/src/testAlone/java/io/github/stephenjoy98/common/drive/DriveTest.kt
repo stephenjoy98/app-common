@@ -3,6 +3,8 @@ package io.github.stephenjoy98.common.drive
 import android.content.Context
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -78,25 +80,26 @@ class DriveTest {
         assertNull(runBlocking { folder.space() }.free)
     }
 
-    private fun backup(id: String = "me") = DriveBackup(context, folder).apply { account(id) }
+    private var old: suspend () -> Long = { 48 }
+    private fun backup(id: String = "me") = DriveBackup(context, folder) { old() }.apply { account(id) }
     private suspend fun DriveBackup.moveAndWait(copy: suspend ((Float) -> Unit) -> Unit, check: suspend () -> Unit = {}) {
-        move(copy, check)
+        move(copy = copy, check = check)
         withTimeout(5_000) { state.first { it.moving == null } }
     }
 
     @Test fun aMoveChangesThePlaceOnlyAtTheEnd() = runBlocking {
         val b = backup()
-        assertEquals(DriveBackup.Place.OLD, b.find { 48 })
+        assertEquals(DriveBackup.Place.OLD, b.find())
         b.moveAndWait({ folder.write("game", "x".toByteArray()) }, { error("half of it") })
         assertEquals(DriveBackup.Place.OLD, b.state.value.place)
         assertEquals("half of it", b.state.value.failed)
         // Another phone isn't fooled by what the cut-off move left.
-        assertEquals(DriveBackup.Place.OLD, backup("other phone").find { 48 })
+        assertEquals(DriveBackup.Place.OLD, backup("other phone").find())
         b.moveAndWait({ folder.write("game", "x".toByteArray(), folder.files().first()) })
         assertEquals(DriveBackup.Place.DRIVE, b.state.value.place)
         assertNull(b.state.value.failed)
         assertEquals(48, b.state.value.oldBytes)
-        assertEquals(DriveBackup.Place.DRIVE, backup("another phone").find { 48 })
+        assertEquals(DriveBackup.Place.DRIVE, backup("another phone").find())
         // Kept for the next start, and apart for each account.
         assertEquals(DriveBackup.Place.DRIVE, backup().state.value.place)
         assertEquals(DriveBackup.Place.UNKNOWN, backup("somebody else").state.value.place)
@@ -104,18 +107,68 @@ class DriveTest {
 
     @Test fun somebodyNewIsAskedFirst() = runBlocking {
         drive.allowed = false
+        old = { 0 }
         val b = backup()
-        assertEquals(DriveBackup.Place.NOWHERE, b.find { 0 })
+        assertEquals(DriveBackup.Place.NOWHERE, b.find())
         // Asked again each time, as they may have allowed it on another phone.
         drive.allowed = true
-        assertEquals(DriveBackup.Place.DRIVE, b.find { 0 })
+        assertEquals(DriveBackup.Place.DRIVE, b.find())
     }
 
     /** An old backup that can't be looked at isn't taken for none. */
     @Test fun notKnowingIsNotNone() {
+        old = { throw java.io.IOException("offline") }
         val b = backup()
-        fails<java.io.IOException> { b.find { throw java.io.IOException("offline") } }
+        fails<java.io.IOException> { b.find() }
         assertEquals(DriveBackup.Place.UNKNOWN, b.state.value.place)
+    }
+
+    /** The phone that stayed behind follows, or the two would back up to different places. */
+    @Test fun theOtherPhoneFollows() = runBlocking {
+        val other = backup("other")
+        assertEquals(DriveBackup.Place.OLD, other.find())
+        backup().apply { find() }.moveAndWait({ folder.write("game", "x".toByteArray()) })
+        assertEquals(DriveBackup.Place.DRIVE, other.find())
+        assertEquals(48, other.state.value.oldBytes)
+    }
+
+    /** Whatever is wrong at Google, an old backup goes on. */
+    @Test fun anOldBackupNeverWaitsForDrive() = runBlocking {
+        val broken = DriveFolder { error("Play services is out of date") }
+        val b = DriveBackup(context, broken) { 48 }.apply { account("x") }
+        assertEquals(DriveBackup.Place.OLD, b.find())
+        assertEquals(DriveBackup.Place.OLD, b.find())
+    }
+
+    /** Google deletes the folder when access is taken back: the next backup says again that it's in Drive. */
+    @Test fun theMarkComesBack() = runBlocking {
+        val b = backup().apply { find() }
+        b.moveAndWait({ folder.write("game", "x".toByteArray()) })
+        drive.files.clear()
+        b.allowed()
+        b.use { it.files() }
+        assertTrue(drive.files.isEmpty())
+        repeat(2) { b.use(writing = true) { it.write("game$it", "x".toByteArray()) } }
+        assertEquals(1, drive.names().count { it == DriveBackup.MOVED })
+        assertEquals(DriveBackup.Place.DRIVE, backup("new phone").find())
+    }
+
+    @Test fun nobodyBacksUpInTheMiddle() = runBlocking {
+        val lock = Mutex()
+        val b = backup().apply { find() }
+        val held = mutableListOf<Boolean>()
+        b.move(lock, { held += lock.isLocked }, { held += lock.isLocked })
+        withTimeout(5_000) { b.state.first { it.moving == null } }
+        assertEquals(listOf(true, true), held)
+        lock.withLock { assertEquals(DriveBackup.Place.DRIVE, b.state.value.place) }
+    }
+
+    @Test fun aPreviewStaysAsItIs() = runBlocking {
+        val b = DriveBackup.preview(context, DriveBackup.State(DriveBackup.Place.DRIVE, held = 5, space = DriveSpace(9, 20)))
+        b.look()
+        assertEquals(5L, b.state.value.held)
+        assertEquals(DriveBackup.Place.DRIVE, b.state.value.place)
+        assertTrue(drive.asked.isEmpty())
     }
 
     @Test fun problemsStayUntilTheyAreMended() = runBlocking {
