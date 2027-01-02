@@ -43,6 +43,8 @@ import io.github.stephenjoy98.common.theme.fastSpatialSpring
  *
  * [labels] are the options, [selected] the chosen index; [onSelect] gets the tapped index (it buzzes SELECT, or TAP
  * when it's already chosen). Less [sidePadding] beside the labels makes room for more of them. None is chosen when [selected] is -1.
+ *
+ * [icons] gives a label its own icon, by position (`R.drawable.ic_*`; null or missing = none), chosen or not. It takes the tick's place there.
  */
 @Composable
 fun ConnectedButtonGroup(
@@ -53,6 +55,7 @@ fun ConnectedButtonGroup(
     height: Dp = 48.dp,
     showCheck: Boolean = true,
     sidePadding: Dp = 12.dp,
+    icons: List<Int?> = emptyList(),
 ) {
     val haptic = rememberHaptic()
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -65,6 +68,7 @@ fun ConnectedButtonGroup(
                 height = height,
                 showCheck = showCheck,
                 sidePadding = sidePadding,
+                icon = icons.getOrNull(i),
                 onClick = { haptic(if (i == selected) Haptic.TAP else Haptic.SELECT); onSelect(i) },
                 modifier = Modifier.weight(1f),
             )
@@ -75,7 +79,7 @@ fun ConnectedButtonGroup(
 @Composable
 private fun ConnectedButton(
     label: String, selected: Boolean, first: Boolean, last: Boolean, height: Dp, showCheck: Boolean, sidePadding: Dp,
-    onClick: () -> Unit, modifier: Modifier,
+    icon: Int?, onClick: () -> Unit, modifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -102,8 +106,9 @@ private fun ConnectedButton(
         modifier = modifier.height(height).semantics { this.selected = selected; role = Role.RadioButton },
     ) {
         Row(Modifier.padding(horizontal = sidePadding), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            if (showCheck && selected) {
-                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
+            val shown = icon ?: R.drawable.ic_check.takeIf { showCheck && selected }
+            if (shown != null) {
+                Icon(painterResource(shown), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
