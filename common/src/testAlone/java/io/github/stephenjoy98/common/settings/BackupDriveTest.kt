@@ -103,6 +103,31 @@ class BackupDriveTest {
         missing("Move to Drive"); sees("Move your backup to your own Google storage"); sees("Backing up to you@gmail.com")
     }
 
+    /** An app nobody signs in to: first whose Drive, then the page as ever, without a word about signing in. */
+    @Test fun choosingAnAccount() {
+        backup = DriveBackup(rule.activity, google.folder) { 0 }
+        val chosen = androidx.compose.runtime.mutableStateOf<String?>(null)
+        val part = DrivePart(
+            backup, "Your packages are", {}, {}, {},
+            choice = DriveChoice("Keeps your packages in your own Google Drive.") {
+                backup.account("sam@example.com"); runBlocking { backup.find() }; chosen.value = "sam@example.com"
+            },
+        )
+        rule.setContent {
+            AppTheme(dark = true, dynamicColor = false, expressive = true) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BackupPage(
+                        "Package", rememberBackupWork(remember { SnackbarHostState() }), chosen.value != null, chosen.value, {}, 0L, null, {}, {},
+                        true, {}, 24, {}, null, null, drive = part,
+                    )
+                }
+            }
+        }
+        sees("Keeps your packages"); sees("Package can only open its own folder"); sees("On this phone"); missing("Back up now"); missing("In the cloud")
+        tap("Choose an account")
+        sees("Backing up to your Google Drive, sam@example.com"); sees("Back up now"); missing("Use your Google Drive"); missing("In the cloud")
+    }
+
     @Test fun somebodyNew() {
         show(old = 0)
         sees("Allow Google Drive"); missing("Back up now"); missing("In the cloud")

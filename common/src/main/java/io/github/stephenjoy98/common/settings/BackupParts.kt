@@ -98,8 +98,9 @@ fun AccountPage(
     backupIsNew: Boolean = false,
     signIn: (@Composable () -> Unit)? = null,
     more: SettingsGroupScope.() -> Unit = {},
-    own: SettingsGroupScope.() -> Unit = {},
     drive: DriveBackup? = null,
+    // Last, as apps give it as the block after the brackets.
+    own: SettingsGroupScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val stopped = drive?.state?.collectAsStateWithLifecycle()?.value?.let(::stoppedText)
@@ -237,7 +238,8 @@ fun formatBytes(bytes: Long): String {
  *
  * With [drive], the backup is or can be in the person's own Google Drive (docs/design/google-drive-backup.png): a card on top offers
  * the move, asks for Drive or says why backups have stopped, Storage has their Google storage in place of [cloud], and the last
- * tiles delete the old backup and the one in Drive.
+ * tiles delete the old backup and the one in Drive. An app without an account of its own gives [DrivePart.choice]: until somebody
+ * has chosen a Google account ([signedIn] false) a card offers that in place of [signIn], and [email] is the chosen one.
  */
 @Composable
 fun BackupPage(
@@ -299,6 +301,15 @@ fun BackupPage(
                     switches()
                 }
             }
+        } else if (drive?.choice != null) {
+            Text(drive.choice.keeps, style = MaterialTheme.typography.bodyMedium, color = grey, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            PageCard("Use your Google Drive") {
+                Soft("Pick a Google account on this phone; Google asks you once. $appName can only open its own folder there, not your other files.")
+                Button(tapped { drive.choice.onChoose() }, Modifier.fillMaxWidth().padding(top = 12.dp), enabled = work.doing == null) {
+                    Icon(painterResource(R.drawable.ic_add_to_drive), null, Modifier.size(18.dp))
+                    Text("Choose an account", Modifier.padding(start = 8.dp))
+                }
+            }
         } else {
             SettingsGroup(null) { tile(content = signIn) }
         }
@@ -348,13 +359,22 @@ fun BackupPage(
  * (with the app's own Google library) and then start the move, or back up for the first time or again. [onDeleteOld] deletes what's in
  * the old place and [onDeleted] is called once the one in Drive is gone. [stays] is what's still on the phone whatever happens
  * ("Your progress is"). [shared] is for things that stay online because other people see them, with why ([sharedWhy]).
+ * [choice] is for an app without an account of its own (Package, which can't include Google's libraries).
  */
 class DrivePart(
     val backup: DriveBackup, val stays: String,
     val onMove: () -> Unit, val onAllow: () -> Unit,
     val onDeleteOld: suspend () -> Unit, val onDeleted: suspend () -> Unit = {},
     val shared: StoragePart? = null, val sharedWhy: String = "",
+    val choice: DriveChoice? = null,
 )
+
+/**
+ * Choosing whose Drive, where nobody signs in to the app (Package's docs/design/backup-mockup.png). [keeps] is the line on top until then
+ * ("Keeps your packages, with their names, notes and history, in your own Google Drive."); [onChoose] shows the phone's accounts. A way
+ * to use another account goes in the page's `below`.
+ */
+class DriveChoice(val keeps: String, val onChoose: () -> Unit)
 
 private fun stoppedText(s: DriveBackup.State) = when (s.problem) {
     DriveBackup.Problem.FULL -> "Stopped: your Google storage is full"
