@@ -1,6 +1,7 @@
 package io.github.stephenjoy98.common.theme
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +15,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -21,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import io.github.stephenjoy98.common.winter.ProvideSnow
 
 /** The default dark scheme of every app: neutral near-black with a near-white accent, no brand colour. */
@@ -163,6 +166,27 @@ fun <T> fastSpatialSpring(): FiniteAnimationSpec<T> =
 fun <T> effectsSpring(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
 
 /**
+ * The clock and the status icons in the app's own theme. Without this they follow the phone's, and are black on black
+ * with Dark chosen in the app on a phone in light mode. An activity still calls plain `enableEdgeToEdge()` itself, before
+ * its first page; calling it again from here would set the window up anew and take the keyboard from a page that asks for it. Comes before the theme's content, so a page that wants other
+ * icons (over a picture, say) can set them after it.
+ */
+@Composable
+private fun SystemBarsFollow(dark: Boolean) {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window, dark) {
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+        // Before Android 10 the shade behind the three buttons is a fixed colour: enableEdgeToEdge()'s own, for this theme.
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) window.navigationBarColor = (if (dark) 0x801B1B1B else 0xE6FFFFFF).toInt()
+        onDispose { }
+    }
+}
+
+/**
  * The Material 3 theme of every app by @stephenjoy98. Each app reads its own prefs and passes them in:
  * [dark] (its Light · Dark · System choice), [dynamicColor] ("Colours from wallpaper": Monet, Android 12+ only)
  * and [expressive] ("Material expressive": rounder shapes, bolder headings, springier motion, see [spatialSpring]).
@@ -179,6 +203,7 @@ fun AppTheme(
     lightScheme: ColorScheme = NeutralLightColors,
     content: @Composable () -> Unit,
 ) {
+    SystemBarsFollow(dark)
     val context = LocalContext.current
     val scheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->

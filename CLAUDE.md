@@ -171,3 +171,5 @@ change reaches every app. README.md explains the contents and how apps include i
   The token comes from the app (`AuthorizationClient`), so app-common still has no Google library. Tests: `FakeDrive`.
 - **Cookbook Recipes is paused (user, 2027-01-02: "Pause development on cookbook recipes and archive the chat")**: leave it out of roll-outs until the
   user says so; `tools/app_versions.py` still lists it, and being behind is fine.
+- **The status icons follow the app's theme (2027-01-02, found by Package's chat)**: `AppTheme` sets their colour; with Dark in the app on a light phone they
+  were black on black in seven apps. It never calls `enableEdgeToEdge` again: that takes the keyboard from a page that just asked for it.
