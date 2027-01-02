@@ -27,6 +27,7 @@ APPS = [
     ("Pulse", "pulse"),
     ("MedicRx", "medic-rx"),
     ("Confetti Lab", "konfetti-library-demo"),
+    ("Package", "peek-fork"),
 ]
 
 

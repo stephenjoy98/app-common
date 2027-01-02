@@ -1,7 +1,7 @@
 # app-common
 
 Shared code for every Android app by [@stephenjoy98](https://github.com/stephenjoy98): Toolkit, Mycopi, Location
-Ticker (heat-map), Cookbook Recipes, Waypoint and Pulse. Change something here and every app picks it up at its next submodule
+Ticker (heat-map), Cookbook Recipes, Waypoint, Pulse, MedicRx, Confetti Lab and Package (peek-fork, AGPL-3.0). Change something here and every app picks it up at its next submodule
 update, so the apps keep one look.
 
 **Usernames**: `server/` is the small service that gives people one username for all the apps; see [its README](server/README.md).
