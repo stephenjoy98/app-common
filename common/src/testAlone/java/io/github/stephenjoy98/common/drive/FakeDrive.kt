@@ -115,7 +115,7 @@ class FakeDrive : AutoCloseable {
 
     private fun yes(x: Asked, o: JSONObject) = send(x, 200, o.toString().toByteArray())
     private fun no(x: Asked, code: Int, why: String) =
-        send(x, code, JSONObject().put("error", JSONObject().put("code", code).put("errors", JSONArray().put(JSONObject().put("reason", why)))).toString().toByteArray())
+        send(x, code, JSONObject().put("error", JSONObject().put("code", code).put("message", "$why in project 12345").put("errors", JSONArray().put(JSONObject().put("reason", why)))).toString().toByteArray())
 
     private fun send(x: Asked, code: Int, bytes: ByteArray) {
         x.answer(code, bytes)

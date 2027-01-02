@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.common.drive
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -20,8 +21,11 @@ class DriveFull : DriveProblem("Your Google storage is full")
 /** The person hasn't allowed the app its folder, or has taken that back in their Google account. */
 class DriveNotAllowed : DriveProblem("Google Drive isn't allowed")
 
-/** The app's own Google project doesn't have the Drive API switched on: for the developer to mend, not the person. */
-class DriveNotSetUp : DriveProblem("Google Drive isn't set up for this app yet")
+/**
+ * The app's own Google project doesn't have the Drive API switched on: for the developer to mend, not the person. Google needs a few
+ * minutes after that. [said] is Google's own message, which names the project it looked at; it's in the log too (DriveFolder).
+ */
+class DriveNotSetUp(val said: String = "") : DriveProblem("Google Drive isn't set up for this app yet")
 
 /** A file in the app's folder. Drive allows two with the same [name]; [properties] are the app's own, small ones. */
 class DriveFile(val id: String, val name: String, val bytes: Long, val md5: String?, val modified: String, val properties: Map<String, String>)
@@ -132,7 +136,11 @@ class DriveFolder(private val token: suspend (refused: String?) -> String) : Dri
                 code == 401 && !renewed -> { renewed = true; token = token(token) }
                 code == 401 || why == "insufficientPermissions" || why == "insufficientScopes" -> throw DriveNotAllowed()
                 why == "storageQuotaExceeded" -> throw DriveFull()
-                why == "accessNotConfigured" -> throw DriveNotSetUp()
+                why == "accessNotConfigured" -> {
+                    val said = error?.optString("message").orEmpty()
+                    Log.w("DriveFolder", "The Drive API is off: $said")
+                    throw DriveNotSetUp(said)
+                }
                 (code == 429 || code >= 500 || why == "rateLimitExceeded" || why == "userRateLimitExceeded") && tries < 3 -> delay(pause shl tries++)
                 else -> throw IOException("No answer from Google Drive ($code)")
             }

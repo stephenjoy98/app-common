@@ -169,6 +169,7 @@ change reaches every app. README.md explains the contents and how apps include i
   that folder can't be shared. The old backup stays until its owner deletes it; older versions of an app only know that one. Each app's Google Cloud
   project needs the Drive API switched on and the scope added first, or nobody new can back up. Google may delete the folder when access is removed.
   The token comes from the app (`AuthorizationClient`), so app-common still has no Google library. Tests: `FakeDrive`.
+  Works on the user's phone in Waypoint 1.24.0 (2027-01-02). "Isn't set up for this app yet" right after switching the API on: wait a few minutes.
 - **Cookbook Recipes is paused (user, 2027-01-02: "Pause development on cookbook recipes and archive the chat")**: leave it out of roll-outs until the
   user says so; `tools/app_versions.py` still lists it, and being behind is fine.
 - **The status icons follow the app's theme (2027-01-02, found by Package's chat)**: `AppTheme` sets their colour; with Dark in the app on a light phone they
