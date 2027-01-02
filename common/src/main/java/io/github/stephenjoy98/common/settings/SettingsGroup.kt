@@ -185,8 +185,7 @@ val LocalTileCardColor = compositionLocalOf { Color.Unspecified }
  * the group's outer corners whose rows are split by [TileGap], so it looks exactly like a [SettingsGroup].
  */
 @Composable
-fun TiledCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val color = MaterialTheme.colorScheme.surfaceContainer
+fun TiledCard(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.surfaceContainer, content: @Composable ColumnScope.() -> Unit) {
     val outer = if (LocalExpressive.current) 24.dp else 16.dp
     Surface(
         shape = RoundedCornerShape(outer),
