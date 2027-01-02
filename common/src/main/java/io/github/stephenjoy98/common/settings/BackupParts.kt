@@ -5,13 +5,17 @@ package io.github.stephenjoy98.common.settings
 // Firebase or of what an app backs up: the app does the work and hands over what to show.
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.StatFs
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,15 +27,21 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,26 +51,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.common.R
-import io.github.stephenjoy98.common.localization.Dates
+import io.github.stephenjoy98.common.drive.DriveBackup
 import io.github.stephenjoy98.common.haptics.Haptic
 import io.github.stephenjoy98.common.haptics.IndeterminateHaptics
+import io.github.stephenjoy98.common.haptics.ProgressHaptics
 import io.github.stephenjoy98.common.haptics.rememberHaptic
 import io.github.stephenjoy98.common.haptics.switched
 import io.github.stephenjoy98.common.haptics.tapped
+import io.github.stephenjoy98.common.localization.Dates
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
+import io.github.stephenjoy98.common.ui.WideAlertDialog
 import io.github.stephenjoy98.common.winter.LocalSnowRoomMade
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 // ---- The account ----
 
@@ -70,7 +86,8 @@ import java.util.Locale
  * alone, with [stays] saying that nothing is lost ("Counts stay on this phone").
  *
  * Signed out ([signedIn] false) it says so, and [signIn] (a [SignInRow]) takes Sign out's place. An app whose account
- * page can't be opened then may leave it out.
+ * page can't be opened then may leave it out. With the backup in the person's own Google Drive ([drive]), Backup's row says so
+ * when it has stopped.
  */
 @Composable
 fun AccountPage(
@@ -82,8 +99,10 @@ fun AccountPage(
     signIn: (@Composable () -> Unit)? = null,
     more: SettingsGroupScope.() -> Unit = {},
     own: SettingsGroupScope.() -> Unit = {},
+    drive: DriveBackup? = null,
 ) {
     val context = LocalContext.current
+    val stopped = drive?.state?.collectAsStateWithLifecycle()?.value?.let(::stoppedText)
     CompositionLocalProvider(LocalSnowRoomMade provides true) { Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (signedIn) AccountHeader(name, email, pictureUrl)
         else Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -93,7 +112,7 @@ fun AccountPage(
         }
         SettingsGroup(null, content = own)
         SettingsGroup(null) {
-            section(R.drawable.ic_backup, "Backup", if (signedIn) backupStatus(context, lastBackup) else "Sign in to back up", new = backupIsNew, onOpen = onBackup)
+            section(R.drawable.ic_backup, "Backup", if (signedIn) stopped ?: backupStatus(context, lastBackup) else "Sign in to back up", new = backupIsNew, onOpen = onBackup)
             more()
         }
         if (signedIn) SettingsGroup(null) { tile { SettingRow(R.drawable.ic_logout, "Sign out", stays, onClick = onSignOut) } }
@@ -215,6 +234,10 @@ fun formatBytes(bytes: Long): String {
  * cloud ([cloud], of the 1 GB Firebase gives for free). [below] is for tiles under the cards, such as deleting the backup.
  *
  * Signed out ([signedIn] false), [signIn] (a [SignInRow]) takes the first card's place and the cloud isn't shown.
+ *
+ * With [drive], the backup is or can be in the person's own Google Drive (docs/design/google-drive-backup.png): a card on top offers
+ * the move, asks for Drive or says why backups have stopped, Storage has their Google storage in place of [cloud], and the last
+ * tiles delete the old backup and the one in Drive.
  */
 @Composable
 fun BackupPage(
@@ -226,21 +249,33 @@ fun BackupPage(
     modifier: Modifier = Modifier,
     switches: (@Composable ColumnScope.() -> Unit)? = null,
     below: SettingsGroupScope.() -> Unit = {},
+    drive: DrivePart? = null,
 ) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val onDrive = if (signedIn) drive?.backup?.state?.collectAsStateWithLifecycle()?.value else null
+    val moved = onDrive?.place == DriveBackup.Place.DRIVE
+    val nowhere = onDrive?.place == DriveBackup.Place.NOWHERE
+    // Nothing can be backed up or read while it's being moved or Drive isn't allowed.
+    val free = work.doing == null && onDrive?.moving == null && onDrive?.problem != DriveBackup.Problem.NOT_ALLOWED
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (signedIn) {
+            val whose = email?.ifBlank { null }
             Text(
-                "Backing up to ${email?.ifBlank { null } ?: "your Google account"}. Only you can see your backup.",
+                when {
+                    nowhere || onDrive?.problem == DriveBackup.Problem.NOT_ALLOWED -> "Your backup goes to your own Google Drive${whose?.let { ", $it" }.orEmpty()}."
+                    moved -> "Backing up to your Google Drive${whose?.let { ", $it" }.orEmpty()}. Only $appName can open this backup."
+                    else -> "Backing up to ${whose ?: "your Google account"}. Only you can see your backup."
+                },
                 style = MaterialTheme.typography.bodyMedium, color = grey,
                 // Room for the snow on the card below.
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
-            PageCard("Backup") {
+            if (drive != null && onDrive != null) DriveCards(appName, drive, onDrive, work, onBackUp)
+            if (!nowhere) PageCard("Backup") {
                 Text(listOfNotNull(backupStatus(LocalContext.current, last), held.takeIf { last > 0 }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = grey)
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(tapped(onClick = onBackUp), enabled = work.doing == null) { Text("Back up now") }
-                    OutlinedButton(tapped(onClick = onRestore), enabled = work.doing == null) { Text("Restore…") }
+                    Button(tapped(onClick = onBackUp), enabled = free) { Text("Back up now") }
+                    OutlinedButton(tapped(onClick = onRestore), enabled = free) { Text("Restore…") }
                 }
                 work.doing?.let {
                     IndeterminateHaptics()
@@ -276,7 +311,8 @@ fun BackupPage(
                 Text("${formatBytes(phone.freeBytes)} free of ${formatBytes(phone.totalBytes)} on the phone.", style = MaterialTheme.typography.bodySmall, color = grey,
                     modifier = Modifier.padding(top = 6.dp))
             }
-            if (signedIn) {
+            if (drive != null && onDrive != null && moved) GoogleStorage(appName, drive, onDrive)
+            else if (signedIn && !nowhere) {
                 Spacer(Modifier.height(10.dp))
                 Label("In the cloud")
                 if (cloud == null) Measuring() else {
@@ -287,8 +323,158 @@ fun BackupPage(
                 }
             }
         }
-        SettingsGroup(null, content = below)
+        var asked by remember { mutableStateOf<Boolean?>(null) }
+        SettingsGroup(null) {
+            below()
+            if (drive != null && onDrive != null && moved) {
+                if (onDrive.oldBytes > 0) tile { SettingRow(R.drawable.ic_auto_delete, "Delete the old backup…", "Still kept from before the move · ${formatBytes(onDrive.oldBytes)}", onClick = { if (free) asked = true }) }
+                if ((onDrive.held ?: 0) > 0) tile { SettingRow(R.drawable.ic_delete, "Delete the backup…", "Nothing on this phone changes", onClick = { if (free) asked = false }) }
+            }
+        }
+        if (drive != null) asked?.let { old -> DeleteDialog(appName, old, { asked = null }) {
+            asked = null
+            work.start("Deleting…", "Couldn't delete it") {
+                if (old) { drive.onDeleteOld(); drive.backup.oldDeleted(); "The old backup is deleted" }
+                else { onAutomatic(false); drive.backup.delete(); drive.onDeleted(); "Your backup is deleted" }
+            }
+        } }
     }
+}
+
+// ---- The person's own Google Drive ----
+
+/**
+ * What [BackupPage] needs for a backup in Google Drive. [backup] knows where it is. [onMove] and [onAllow] ask the person for Drive
+ * (with the app's own Google library) and then start the move, or back up for the first time or again. [onDeleteOld] deletes what's in
+ * the old place and [onDeleted] is called once the one in Drive is gone. [stays] is what's still on the phone whatever happens
+ * ("Your progress is"). [shared] is for things that stay online because other people see them, with why ([sharedWhy]).
+ */
+class DrivePart(
+    val backup: DriveBackup, val stays: String,
+    val onMove: () -> Unit, val onAllow: () -> Unit,
+    val onDeleteOld: suspend () -> Unit, val onDeleted: suspend () -> Unit = {},
+    val shared: StoragePart? = null, val sharedWhy: String = "",
+)
+
+private fun stoppedText(s: DriveBackup.State) = when (s.problem) {
+    DriveBackup.Problem.FULL -> "Stopped: your Google storage is full"
+    DriveBackup.Problem.NOT_ALLOWED -> "Stopped: Google Drive isn't allowed any more"
+    null -> if (s.place == DriveBackup.Place.NOWHERE) "Allow Google Drive to back up" else null
+}
+
+/** The card on top, if there's something to say or to ask. */
+@Composable
+private fun DriveCards(appName: String, drive: DrivePart, s: DriveBackup.State, work: BackupWork, onBackUp: () -> Unit) {
+    val haptic = rememberHaptic()
+    val context = LocalContext.current
+    LaunchedEffect(drive.backup) { drive.backup.measure() }
+    LaunchedEffect(drive.backup) { drive.backup.moved.collect { haptic(if (it) Haptic.CONFIRM else Haptic.REJECT) } }
+    val offer = MaterialTheme.colorScheme.primaryContainer
+    // A dark red, not an alarm: nothing on the phone is lost.
+    val error = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f).compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+    when {
+        s.moving != null -> PageCard("Moving to Google Drive", offer) {
+            ProgressHaptics(s.moving)
+            MoveStep("Google Drive allowed", true)
+            MoveStep("Copying your backup", s.checking)
+            MoveStep("Checking the copy", if (s.checking) false else null)
+            LinearProgressIndicator({ s.moving }, Modifier.fillMaxWidth().padding(vertical = 12.dp), trackColor = LocalContentColor.current.copy(alpha = 0.2f))
+            Soft("You can leave this page. The old backup stays until you delete it.")
+        }
+        s.place == DriveBackup.Place.OLD && s.later && s.failed == null -> SettingsGroup(null) {
+            tile { SettingRow(R.drawable.ic_backup, "Use your own Google Drive", "Move your backup to your own Google storage", onClick = drive.onMove) }
+        }
+        s.place == DriveBackup.Place.OLD -> PageCard("Use your own Google Drive", offer, new = true) {
+            Soft("Your backup moves to your own Google storage. $appName can only open its own folder there, not your other files.")
+            if (s.failed != null) Text("It wasn't moved: ${s.failed}. Your backup is where it was.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            CardButtons(if (s.failed == null) "Move to Drive" else "Try again", drive.onMove, "Not now", drive.backup::notNow, work.doing == null)
+        }
+        s.place == DriveBackup.Place.NOWHERE -> PageCard("Allow Google Drive") {
+            Soft("Google asks you once. $appName can only open its own folder there, not your other files.")
+            CardButtons("Continue", drive.onAllow, enabled = work.doing == null)
+        }
+        s.problem == DriveBackup.Problem.FULL -> PageCard("Your Google storage is full", error, R.drawable.ic_error) {
+            Soft("The last backup is safe. New ones wait until there is room.")
+            CardButtons("Free up space", { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://one.google.com/storage"))) } }, "Try again", onBackUp, work.doing == null)
+        }
+        s.problem == DriveBackup.Problem.NOT_ALLOWED -> PageCard("Google Drive isn't allowed any more", error, R.drawable.ic_error) {
+            Soft("Backups have stopped, and Google may have deleted the last one. ${drive.stays} still on this phone.")
+            CardButtons("Allow again", drive.onAllow, enabled = work.doing == null)
+        }
+    }
+}
+
+/** A line of the move: [done], under way (false) or still to come (null). */
+@Composable
+private fun MoveStep(text: String, done: Boolean?) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    when (done) {
+        true -> Icon(painterResource(R.drawable.ic_check_circle), "Done", Modifier.size(20.dp))
+        false -> CircularProgressIndicator(Modifier.size(20.dp).padding(1.dp), strokeWidth = 2.5.dp)
+        null -> Icon(painterResource(R.drawable.ic_radio_button_unchecked), null, Modifier.size(20.dp), tint = LocalContentColor.current.copy(alpha = 0.6f))
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+}
+
+@Composable
+private fun Soft(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
+
+@Composable
+private fun CardButtons(main: String, onMain: () -> Unit, second: String? = null, onSecond: () -> Unit = {}, enabled: Boolean = true) =
+    FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(tapped { onMain() }, enabled = enabled) { Text(main) }
+        if (second != null) OutlinedButton(tapped { onSecond() }, enabled = enabled, border = BorderStroke(1.dp, LocalContentColor.current.copy(alpha = 0.35f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current)) { Text(second) }
+    }
+
+/** The person's Google storage: the backup, everything else they keep there, and what's left. */
+@Composable
+private fun ColumnScope.GoogleStorage(appName: String, drive: DrivePart, s: DriveBackup.State) {
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Spacer(Modifier.height(10.dp))
+    Label("In your Google storage")
+    val held = s.held
+    val space = s.space
+    if (held == null || space == null) {
+        if (s.unreachable) Text("Google can't be asked just now.", style = MaterialTheme.typography.bodySmall) else Measuring()
+    } else {
+        val others = (space.used - held).coerceAtLeast(0)
+        Usage(listOf(StoragePart("$appName's backup", held) to GREEN, StoragePart("Everything else", others) to GREY), space.limit ?: (space.used * 2))
+        Text("$appName uses ${formatBytes(held)}.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+        val left = space.free
+        Text(
+            if (left == null) "Your Google storage has no limit." else "${formatBytes(left)} free of ${formatBytes(space.limit ?: 0)} in your Google storage.",
+            style = MaterialTheme.typography.bodySmall, color = if (left == 0L) MaterialTheme.colorScheme.error else grey, modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    drive.shared?.let {
+        Spacer(Modifier.height(10.dp))
+        Label("Shared with friends")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(BLUE, CircleShape))
+            Text(it.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            Text(formatBytes(it.bytes), style = MaterialTheme.typography.bodyMedium, color = grey)
+        }
+        Text(drive.sharedWhy, style = MaterialTheme.typography.bodySmall, color = grey, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Asks before deleting the [old] backup, or the one in Drive. */
+@Composable
+private fun DeleteDialog(appName: String, old: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    val haptic = rememberHaptic()
+    LaunchedEffect(Unit) { haptic(Haptic.WARNING) }
+    WideAlertDialog(
+        onDismiss, if (old) "Delete the old backup?" else "Delete your backup?",
+        confirm = { TextButton(tapped { onDelete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        dismiss = { TextButton(tapped { onDismiss() }) { Text("Keep it") } },
+        icon = { Icon(painterResource(if (old) R.drawable.ic_auto_delete else R.drawable.ic_delete), null) },
+        text = {
+            Text(
+                if (old) "Your backup is in your Google Drive now, and the copy was checked.\n\nUpdate $appName on your other phones first: older versions only know the old backup."
+                else "It's deleted from your Google Drive for good, and automatic backup is turned off. Nothing on this phone changes.",
+            )
+        },
+    )
 }
 
 /** A switch in [BackupPage]'s first card. The whole row turns it. */
@@ -318,9 +504,15 @@ private val CLOUD_COLOURS = listOf(GREEN, BLUE, Color(0xFFE5A635))
 private val GREY = Color(0xFF8A8A8A)
 
 @Composable
-private fun PageCard(title: String, content: @Composable ColumnScope.() -> Unit) = TiledCard(Modifier.padding(horizontal = 12.dp)) {
+private fun PageCard(
+    title: String, color: Color = MaterialTheme.colorScheme.surfaceContainer, icon: Int? = null, new: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+) = TiledCard(Modifier.padding(horizontal = 12.dp), color) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 10.dp).size(22.dp), tint = MaterialTheme.colorScheme.error)
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+            if (new) NewBadge(Modifier.padding(start = 10.dp))
+        }
         content()
     }
 }

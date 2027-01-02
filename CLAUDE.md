@@ -163,3 +163,11 @@ change reaches every app. README.md explains the contents and how apps include i
   MedicRx a name on a product tells somebody's medicines. Who shared what is still kept, for the user's idea of 2026-12-30: "we can later credit the
   users for contributions, sort of like top contributors". That shows only counts, never which items, and only people who chose to be on it.
   Sharing starts as Anonymous.
+- **Backups in the person's own Google Drive (user, 2027-01-02: "any way to switch users from using firestore and use their own google storage?",
+  then "Yes, build it and try it in Waypoint first")**: `drive/`, mockup `docs/design/google-drive-backup.png` (`mock_drive.py`), approved. Drive's
+  hidden app folder (scope `drive.appdata`, not sensitive, no review); sign-in, friends, shared routes and product details stay in Firebase, as
+  that folder can't be shared. The old backup stays until its owner deletes it; older versions of an app only know that one. Each app's Google Cloud
+  project needs the Drive API switched on and the scope added first, or nobody new can back up. Google may delete the folder when access is removed.
+  The token comes from the app (`AuthorizationClient`), so app-common still has no Google library. Tests: `FakeDrive`.
+- **Cookbook Recipes is paused (user, 2027-01-02: "Pause development on cookbook recipes and archive the chat")**: leave it out of roll-outs until the
+  user says so; `tools/app_versions.py` still lists it, and being behind is fine.
